@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://gaoliangmi0612.github.io/Christmas-Tree/og-cover.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23040712'/%3E%3Cpath d='M32 10l4.3 10.6L48 21.8l-8.8 7.6 2.7 11.4L32 34.7l-9.9 6.1 2.7-11.4-8.8-7.6 11.7-1.2z' fill='none' stroke='%23d8f6ee' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 39l11 16H21z' fill='%235cdcc0' opacity='0.78'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="https://gaoliangmi0612.github.io/Christmas-Tree/og-cover.png" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E6%9E%81%E5%85%89%E6%98%9F%E6%84%BF%E5%9C%A3%E8%AF%9E%E6%A0%91%202026%22%2C%22short_name%22%3A%22%E6%9E%81%E5%85%89%E5%9C%A3%E8%AF%9E%E6%A0%91%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23040712%22%2C%22theme_color%22%3A%22%23040712%22%7D" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E6%9E%81%E5%85%89%E6%98%9F%E6%84%BF%E5%9C%A3%E8%AF%9E%E6%A0%91%202026%22%2C%22short_name%22%3A%22%E6%9E%81%E5%85%89%E5%9C%A3%E8%AF%9E%E6%A0%91%22%2C%22start_url%22%3A%22https%3A%2F%2Fgaoliangmi0612.github.io%2FChristmas-Tree%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23040712%22%2C%22theme_color%22%3A%22%23040712%22%7D" />
   <title>极光星愿圣诞树 · 2026</title>
   <!-- 百度统计（异步加载不阻塞首帧，仅记录匿名访问量，不接触本地照片与摄像头） -->
   <script>
@@ -974,6 +974,14 @@
       transform: translate(-50%, 0);
     }
     body.zen-mode #first-hint { opacity: 0 !important; }
+    body.rec-mode .top-bar,
+    body.rec-mode .bottom-dock-wrap,
+    body.rec-mode .greeting-box,
+    body.rec-mode #btn-zen-exit,
+    body.rec-mode #first-hint {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
 
     /* ===== 线性手势教程图标 + 隐私说明条 ===== */
     .guide-icon svg {
@@ -1766,7 +1774,6 @@
       const IDB_STORE = 'media';
       let shareBlessingInUrl = false;
       let wishList = [];
-      let hashImportedSession = false;
       let wishBannerTimer = null;
       let audioStreamDest = null;
       let customAudioNode = null;
@@ -1849,7 +1856,6 @@
           if (!h.startsWith('#v1=') || h.length > 900) return;
           const data = JSON.parse(b64uDecode(h.slice(4)));
           if (!data || typeof data !== 'object') return;
-          hashImportedSession = true;
           if (typeof data.th === 'number' && data.th >= 0 && data.th < THEMES.length) {
             themeIdx = data.th;
           }
@@ -2203,6 +2209,9 @@
           const rv = document.getElementById('recorded-video-el');
           if (rv) rv.pause();
         }
+        if (typeof window.__XMAS_CLOSE_SHARE__ === 'function') {
+          window.__XMAS_CLOSE_SHARE__();
+        }
       }
 
       function closeAllModals() {
@@ -2544,6 +2553,9 @@
 
       function startMusicSync() {
         if (audioMode === 'custom' && customAudioEl) {
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
           const p = customAudioEl.play();
           musicPlaying = true;
           updateMusicUI();
@@ -2609,15 +2621,29 @@
       function setCustomAudio(file) {
         if (!file) return;
         pauseMusic();
+        if (customAudioNode) {
+          try { customAudioNode.disconnect(); } catch (_) {}
+          customAudioNode = null;
+        }
         if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
         customAudioUrl = URL.createObjectURL(file);
         customAudioEl = new Audio();
+        customAudioEl.crossOrigin = 'anonymous';
         customAudioEl.src = customAudioUrl;
         customAudioEl.loop = true;
         customAudioEl.preload = 'auto';
         customAudioEl.addEventListener('error', () => {
           showToast('该音频格式暂不支持，请换用 MP3 或 M4A 文件');
         }, { once: true });
+        if (ensureAudioCtxSync()) {
+          try {
+            customAudioNode = audioCtx.createMediaElementSource(customAudioEl);
+            customAudioNode.connect(audioCtx.destination);
+            if (audioStreamDest) customAudioNode.connect(audioStreamDest);
+          } catch (_) {
+            customAudioNode = null;
+          }
+        }
         audioMode = 'custom';
         userManuallyPaused = false;
         startMusicSync();
@@ -3579,6 +3605,17 @@
         showWishBanner('愿望已寄往星河：' + txt);
       });
 
+      const wishInputEl = document.getElementById('input-wish');
+      if (wishInputEl) {
+        wishInputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const sendBtn = document.getElementById('btn-wish-send');
+            if (sendBtn) sendBtn.click();
+          }
+        });
+      }
+
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (polaroidOpen) closePolaroid(false);
@@ -3610,7 +3647,6 @@
         if (sw) shareBlessingInUrl = !!sw.checked;
         document.getElementById('greeting-title').textContent = t;
         document.getElementById('greeting-sub').textContent = s;
-        hashImportedSession = false;
         savePrefsLocal();
         closeAllModals();
         showToast('祝福语已保存');
@@ -3889,6 +3925,18 @@
         let full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
         if (full.length > 400 && payload.w) {
           payload.w = payload.w.slice(0, 18);
+          full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
+        }
+        if (full.length > 400 && payload.w) {
+          delete payload.w;
+          full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
+        }
+        if (full.length > 400 && payload.s) {
+          payload.s = payload.s.slice(0, 20);
+          full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
+        }
+        if (full.length > 400 && payload.s) {
+          delete payload.s;
           full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
         }
         return full;
@@ -6207,10 +6255,10 @@
         shareLoadingMask.classList.remove('active');
         if (backdropEl) backdropEl.classList.remove('open');
       }
+      window.__XMAS_CLOSE_SHARE__ = closeShareUI;
 
       function openShareSheet() {
         bridge.closeAllModals();
-        closeShareUI();
         if (backdropEl) backdropEl.classList.add('open');
         shareSheet.classList.add('open');
       }
@@ -6367,7 +6415,7 @@
         ctx.fillText('扫码在浏览器打开 · 体验 3D 互动圣诞树', pad + 6, footY + 204);
 
         // 简洁展示链接
-        const cleanDisplayUrl = (qrUrl || DEFAULT_SHARE_URL).replace(/^https?:\/\//i, '').replace(/\/$/, '');
+        const cleanDisplayUrl = (qrUrl || DEFAULT_SHARE_URL).split('#')[0].replace(/^https?:\/\//i, '').replace(/\/$/, '');
         ctx.font = '400 20px -apple-system, BlinkMacSystemFont, "SF Pro Text", monospace';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
         ctx.fillText(cleanDisplayUrl.slice(0, 44), pad + 6, footY + 242);
@@ -6620,7 +6668,7 @@
         clearRecChoreo();
         isRecordingVideo = false;
         if (recPill) recPill.classList.remove('active');
-        document.body.classList.remove('zen-mode');
+        document.body.classList.remove('rec-mode');
         if (mediaRecorder && mediaRecorder.state !== 'inactive') {
           try { mediaRecorder.stop(); } catch (_) {}
         }
@@ -6682,7 +6730,7 @@
 
           // 自动隐藏悬浮按钮进入纯净拍摄状态，并执行 8.5 秒电影级镜头编排
           isRecordingVideo = true;
-          document.body.classList.add('zen-mode');
+          document.body.classList.add('rec-mode');
           if (recPill) recPill.classList.add('active');
           if (recTimerEl) recTimerEl.textContent = '录制中 00s / 08s';
 
@@ -6713,7 +6761,7 @@
           isRecordingVideo = false;
           clearRecChoreo();
           if (recPill) recPill.classList.remove('active');
-          document.body.classList.remove('zen-mode');
+          document.body.classList.remove('rec-mode');
           bridge.showToast('短片录制启动失败，可尝试保存高清分享海报');
         }
       }
