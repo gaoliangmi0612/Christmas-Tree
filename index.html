@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#040712" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="极光圣诞树" />
@@ -54,6 +56,8 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --font-serif: "New York", "Songti SC", "STSong", Georgia, serif;
+      color-scheme: dark;
+      supported-color-schemes: dark;
     }
 
     * {
@@ -74,6 +78,7 @@
       -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
+      color-scheme: dark;
     }
 
     #gl-canvas {
@@ -1194,6 +1199,109 @@
       background: #040712;
     }
 
+    /* ===== 粒子光效实时调整底部面板（苹果实底 + 不遮挡 3D 圣诞树实时预览） ===== */
+    .modal-backdrop.tune-light {
+      background: rgba(4, 7, 16, 0.12);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .tune-sheet-card {
+      background: var(--sheet-bg);
+      border: 1px solid var(--sheet-border);
+      border-radius: 28px;
+      padding: 16px;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.62);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tune-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+    .tune-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+    .tune-sub {
+      font-size: 12px;
+      color: var(--ink-tertiary);
+    }
+    .tune-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tune-row {
+      background: var(--sheet-elevated);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tune-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tune-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+    .tune-val {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+    }
+    .apple-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+    .apple-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+      border: 0;
+      cursor: pointer;
+      transition: transform 140ms var(--spring);
+    }
+    .apple-slider:active::-webkit-slider-thumb {
+      transform: scale(1.08);
+    }
+    .apple-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+      border: 0;
+      cursor: pointer;
+    }
+    .apple-slider:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #boot-splash, .boot-star, #first-hint, #wish-banner, #rec-pill, .rec-dot {
         animation: none !important;
@@ -1296,11 +1404,14 @@
         <span class="btn-text">手势</span>
       </button>
 
-      <button id="btn-music" class="apple-btn btn-secondary dock-btn" data-scale="std" type="button">
-        <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="6 4 20 12 6 20 6 4" />
+      <button id="btn-tune" class="apple-btn btn-secondary dock-btn" data-scale="std" type="button" aria-label="调整粒子亮度与数量">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="8" x2="20" y2="8" />
+          <circle cx="9" cy="8" r="2.2" fill="currentColor" stroke="none" />
+          <line x1="4" y1="16" x2="20" y2="16" />
+          <circle cx="15" cy="16" r="2.2" fill="currentColor" stroke="none" />
         </svg>
-        <span class="btn-text">音乐</span>
+        <span class="btn-text">光效</span>
       </button>
 
       <button id="btn-more" class="apple-btn btn-secondary dock-btn" data-scale="std" type="button">
@@ -1325,6 +1436,7 @@
         <span>上传照片或短视频</span>
         <input id="file-media" type="file" accept="image/*,video/*" multiple />
       </label>
+      <button id="act-music" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">播放背景音乐</button>
       <label id="act-bgm" class="apple-btn btn-secondary sheet-btn file-trigger" data-scale="std">
         <span>更换背景音乐</span>
         <input id="file-audio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" />
@@ -1335,6 +1447,36 @@
     </div>
     <div class="sheet-group">
       <button id="act-cancel" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">取消</button>
+    </div>
+  </section>
+
+  <!-- 粒子亮度与数量实时调整面板 -->
+  <section id="tune-sheet" class="action-sheet" role="dialog" aria-modal="true" aria-label="调整粒子光效">
+    <div class="tune-sheet-card">
+      <div class="tune-head">
+        <h2 class="tune-title">粒子光效</h2>
+        <span class="tune-sub">拖动实时预览</span>
+      </div>
+      <div class="tune-group">
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <label class="tune-label" for="slider-brightness">粒子亮度</label>
+            <span id="val-brightness" class="tune-val">100%</span>
+          </div>
+          <input id="slider-brightness" class="apple-slider" type="range" min="60" max="160" step="5" value="100" aria-label="粒子亮度" />
+        </div>
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <label class="tune-label" for="slider-density">粒子数量</label>
+            <span id="val-density" class="tune-val">100%</span>
+          </div>
+          <input id="slider-density" class="apple-slider" type="range" min="35" max="100" step="5" value="100" aria-label="粒子数量" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-tune-reset" class="apple-btn btn-secondary" data-scale="std" type="button">恢复默认</button>
+        <button id="btn-tune-done" class="apple-btn btn-primary" data-scale="std" type="button">完成</button>
+      </div>
     </div>
   </section>
 
@@ -1610,6 +1752,7 @@
          2. 4 套同源高级极光配色样式（首套 1:1 还原审核通过的极光银霜 + 玫瑰红星尘）
          ========================================================================= */
       const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+      const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
       const MAX_PHOTOS = 12;
       const CORE_Y = 0.55;
 
@@ -1682,15 +1825,15 @@
         {
           name: '鎏金冬夜',
           dot: '#f0c46c',
-          skyZenith: [0.012, 0.010, 0.020],
-          skyMid:    [0.028, 0.024, 0.038],
-          aurLow:    [0.98, 0.74, 0.34],
-          aurMid:    [0.36, 0.68, 0.50],
-          aurHigh:   [0.36, 0.24, 0.40],
-          mtnCol:    [0.004, 0.003, 0.007],
-          treeInner: [0.30, 0.50, 0.38],
-          treeOuter: [0.98, 0.92, 0.78],
-          ornCol:    [0.96, 0.22, 0.26],
+          skyZenith: [0.014, 0.012, 0.024],
+          skyMid:    [0.034, 0.028, 0.046],
+          aurLow:    [1.00, 0.78, 0.38],
+          aurMid:    [0.42, 0.74, 0.56],
+          aurHigh:   [0.40, 0.28, 0.48],
+          mtnCol:    [0.005, 0.004, 0.010],
+          treeInner: [0.44, 0.64, 0.50],
+          treeOuter: [1.00, 0.95, 0.84],
+          ornCol:    [1.00, 0.30, 0.34],
           garland:   [1.00, 0.84, 0.34],
           bulb:      [1.00, 0.88, 0.54],
           trunk:     [0.72, 0.38, 0.18],
@@ -1725,6 +1868,7 @@
       const toastEl = document.getElementById('toast');
       const backdrop = document.getElementById('sheet-backdrop');
       const actionSheet = document.getElementById('action-sheet');
+      const tuneSheet = document.getElementById('tune-sheet');
       const polaroidModal = document.getElementById('polaroid-modal');
       const greetingModal = document.getElementById('greeting-modal');
       const guideModal = document.getElementById('guide-modal');
@@ -1748,6 +1892,8 @@
       let firstFrameDrawn = false;
       let mobileDprCap = isMobile ? 3 : 2;
       let recordingActive = false;
+      let userBrightness = 1.0;
+      let userDensity = 1.0;
 
       function dismissBootSplash() {
         if (!bootSplash || bootSplash.classList.contains('done')) return;
@@ -1789,6 +1935,8 @@
             greetingTitle: (document.getElementById('greeting-title') && document.getElementById('greeting-title').textContent) || 'Merry Christmas',
             greetingSub: (document.getElementById('greeting-sub') && document.getElementById('greeting-sub').textContent) || '上传照片挂彩带 · 绽放3D星芒相册',
             shareBlessingInUrl,
+            userBrightness,
+            userDensity,
             wishes: wishList.slice(0, 8)
           };
           localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
@@ -1811,6 +1959,12 @@
           }
           if (typeof p.shareBlessingInUrl === 'boolean') {
             shareBlessingInUrl = p.shareBlessingInUrl;
+          }
+          if (typeof p.userBrightness === 'number' && p.userBrightness >= 0.6 && p.userBrightness <= 1.6) {
+            userBrightness = p.userBrightness;
+          }
+          if (typeof p.userDensity === 'number' && p.userDensity >= 0.35 && p.userDensity <= 1.0) {
+            userDensity = p.userDensity;
           }
           if (Array.isArray(p.wishes)) {
             wishList = p.wishes.filter((w) => w && typeof w.text === 'string' && w.text.trim()).slice(0, 8);
@@ -2168,6 +2322,8 @@
 
       function closeOtherModalsOnly() {
         actionSheet.classList.remove('open');
+        if (tuneSheet) tuneSheet.classList.remove('open');
+        backdrop.classList.remove('tune-light');
         greetingModal.classList.remove('open');
         guideModal.classList.remove('open');
         if (confirmResetModal) confirmResetModal.classList.remove('open');
@@ -2198,8 +2354,29 @@
 
       function openActionSheet() {
         closeAllModals();
+        updateMusicUI();
         backdrop.classList.add('open');
         actionSheet.classList.add('open');
+      }
+
+      function syncTuneUI() {
+        const sb = document.getElementById('slider-brightness');
+        const sd = document.getElementById('slider-density');
+        const vb = document.getElementById('val-brightness');
+        const vd = document.getElementById('val-density');
+        const bPct = Math.round(userBrightness * 100);
+        const dPct = Math.round(userDensity * 100);
+        if (sb) sb.value = String(bPct);
+        if (sd) sd.value = String(dPct);
+        if (vb) vb.textContent = bPct + '%';
+        if (vd) vd.textContent = dPct + '%';
+      }
+
+      function openTuneSheet() {
+        closeAllModals();
+        syncTuneUI();
+        backdrop.classList.add('open', 'tune-light');
+        if (tuneSheet) tuneSheet.classList.add('open');
       }
 
       function openGreetingEditor() {
@@ -2483,11 +2660,9 @@
       }
 
       function updateMusicUI() {
-        const btn = document.getElementById('btn-music');
-        if (!btn) return;
-        btn.innerHTML = musicPlaying
-          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span class="btn-text">暂停</span>'
-          : '<svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg><span class="btn-text">音乐</span>';
+        const act = document.getElementById('act-music');
+        if (!act) return;
+        act.textContent = musicPlaying ? '暂停背景音乐' : '播放背景音乐';
       }
 
       function launchSynthScheduler() {
@@ -3553,8 +3728,42 @@
         dismissFirstHint();
         setTargetMorph(targetMorph > 0.5 ? 0 : 1);
       });
-      bindAppleButton(document.getElementById('btn-music'), toggleMusic);
+      bindAppleButton(document.getElementById('btn-tune'), openTuneSheet);
       bindAppleButton(document.getElementById('btn-more'), openActionSheet);
+      bindAppleButton(document.getElementById('act-music'), () => {
+        toggleMusic();
+        closeAllModals();
+        showToast(musicPlaying ? '已开启背景音乐' : '已暂停背景音乐');
+      });
+      bindAppleButton(document.getElementById('btn-tune-reset'), () => {
+        userBrightness = 1.0;
+        userDensity = 1.0;
+        syncTuneUI();
+        savePrefsLocal();
+        showToast('粒子亮度与数量已恢复默认');
+      });
+      bindAppleButton(document.getElementById('btn-tune-done'), closeAllModals);
+
+      const sliderBrightnessEl = document.getElementById('slider-brightness');
+      const sliderDensityEl = document.getElementById('slider-density');
+      if (sliderBrightnessEl) {
+        sliderBrightnessEl.addEventListener('input', () => {
+          const pct = Math.max(60, Math.min(160, parseInt(sliderBrightnessEl.value, 10) || 100));
+          userBrightness = pct / 100;
+          const vb = document.getElementById('val-brightness');
+          if (vb) vb.textContent = pct + '%';
+        });
+        sliderBrightnessEl.addEventListener('change', savePrefsLocal);
+      }
+      if (sliderDensityEl) {
+        sliderDensityEl.addEventListener('input', () => {
+          const pct = Math.max(35, Math.min(100, parseInt(sliderDensityEl.value, 10) || 100));
+          userDensity = pct / 100;
+          const vd = document.getElementById('val-density');
+          if (vd) vd.textContent = pct + '%';
+        });
+        sliderDensityEl.addEventListener('change', savePrefsLocal);
+      }
 
       const fileMediaInput = document.getElementById('file-media');
       const fileAudioInput = document.getElementById('file-audio');
@@ -4072,7 +4281,7 @@
           vec4 clip = uMVP * vec4(aPos, 1.0);
           gl_Position = clip;
           float tw = 0.66 + 0.34 * sin(uTime * 2.1 + aPhase);
-          gl_PointSize = clamp(aSize * uPixelRatio * (46.0 / max(clip.w, 6.0)), 1.1, 4.8 * uPixelRatio);
+          gl_PointSize = clamp(aSize * uPixelRatio * (46.0 / max(clip.w, 6.0)), max(1.55, 0.72 * uPixelRatio), 4.8 * uPixelRatio);
           vAlpha = aBright * tw;
           vTemp = fract(aPhase * 1.73);
         }
@@ -4251,6 +4460,8 @@
         uniform float uMorph;
         uniform float uPixelRatio;
         uniform float uOpacityScale;
+        uniform float uDensity;
+        uniform float uIsMobile;
         uniform vec3 uTreeInner;
         uniform vec3 uTreeOuter;
         uniform vec3 uOrnCol;
@@ -4264,6 +4475,7 @@
         varying vec3 vColor;
         varying float vAlpha;
         varying float vBokeh;
+        varying float vIsMobile;
 
         void main() {
           float grp = aKind.x;
@@ -4273,6 +4485,11 @@
 
           // 按粒子相位错峰启动 + 五次缓动曲线，空心五角星整体同步滑落不散架
           float isStar = step(4.5, grp);
+          if (isStar < 0.5 && rv > uDensity) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            gl_PointSize = 0.0;
+            return;
+          }
           float delay = (1.0 - isStar) * (phase / 6.2831853) * 0.16;
           float localT = clamp((uMorph - delay) / 0.84, 0.0, 1.0);
           float lt = localT * localT * localT * (localT * (localT * 6.0 - 15.0) + 10.0);
@@ -4289,13 +4506,15 @@
           gl_Position = clip;
 
           float shade = aParams.z;
-          float tw = 0.76 + 0.24 * sin(uTime * (1.7 + bokehFlag * 1.3) + phase);
+          float tw = 0.80 + 0.20 * sin(uTime * (1.7 + bokehFlag * 1.3) + phase);
 
-          // 真实 3D 透视粒子尺寸：近景大散景清晰饱满，远景星尘精致锐利
+          // 真实 3D 透视粒子尺寸：移除 tw 避免亚像素光栅化跳变，电脑端 1.85px 托底防跨像素闪烁
           float curSize = mix(aParams.x, aParams.y, lt);
-          float ps = curSize * tw * uPixelRatio * (23.0 / max(clip.w, 2.2));
+          float sizeScale = mix(0.88, 0.82, uIsMobile);
+          float ps = curSize * sizeScale * uPixelRatio * (23.0 / max(clip.w, 2.2));
+          float minSz = mix(max(1.85, 1.20 * uPixelRatio), 1.15 * uPixelRatio, uIsMobile);
           float maxSz = mix(7.2, 18.5, bokehFlag * lt) * uPixelRatio;
-          gl_PointSize = clamp(ps, 1.15 * uPixelRatio, maxSz);
+          gl_PointSize = clamp(ps, minSz, maxSz);
 
           vec3 col = uTreeOuter;
           if (grp < 0.5) {
@@ -4327,8 +4546,9 @@
 
           vColor = col;
           vBokeh = bokehFlag * lt;
+          vIsMobile = uIsMobile;
           float alphaMult = mix(1.0, mix(1.05, 0.92, bokehFlag), lt);
-          vAlpha = aParams.w * (0.76 + 0.24 * tw) * uOpacityScale * alphaMult;
+          vAlpha = aParams.w * tw * uOpacityScale * alphaMult;
         }
         `,
         `
@@ -4336,16 +4556,21 @@
         varying vec3 vColor;
         varying float vAlpha;
         varying float vBokeh;
+        varying float vIsMobile;
 
         void main() {
           vec2 uv = gl_PointCoord - vec2(0.5);
           float r = length(uv);
           if (r > 0.5) discard;
 
-          // 普通星尘：紧致晶莹冰晶锐点（更清晰透亮）；大颗粒散景：柔和通透的 3D 圆形光学光斑 + 亮核
-          float crispDot = 1.0 - smoothstep(0.10, 0.36, r);
-          float crispHalo = exp(-r * r * 22.0) * 0.38;
-          float crispShape = max(crispDot * 0.94, crispHalo);
+          // 普通星尘：电脑端放柔边缘过渡使跨像素平滑插值，手机超清屏保持锐利冰晶核心；大颗粒散景：柔和 3D 光学光斑 + 亮核
+          float dotStart = mix(0.06, 0.08, vIsMobile);
+          float dotEnd = mix(0.37, 0.30, vIsMobile);
+          float crispDot = 1.0 - smoothstep(dotStart, dotEnd, r);
+          float haloK = mix(22.0, 28.0, vIsMobile);
+          float haloAmp = mix(0.27, 0.24, vIsMobile);
+          float crispHalo = exp(-r * r * haloK) * haloAmp;
+          float crispShape = max(crispDot * mix(0.95, 0.96, vIsMobile), crispHalo);
 
           float bokehDisc = pow(max(0.0, 1.0 - smoothstep(0.20, 0.50, r)), 1.35) * 0.70;
           float bokehCore = exp(-r * r * 15.0) * 0.86;
@@ -4870,7 +5095,7 @@
         void main() {
           vec4 clip = uMVP * vec4(aPos, 1.0);
           gl_Position = clip;
-          gl_PointSize = clamp(aSize * uPixelRatio * (19.0 / max(clip.w, 2.5)), 1.2 * uPixelRatio, 10.0 * uPixelRatio);
+          gl_PointSize = clamp(aSize * uPixelRatio * (19.0 / max(clip.w, 2.5)), max(1.65, 1.2 * uPixelRatio), 10.0 * uPixelRatio);
           vAlpha = aWeight;
         }
         `,
@@ -5068,6 +5293,8 @@
         uMorph: gl.getUniformLocation(particleProg, 'uMorph'),
         uPixelRatio: gl.getUniformLocation(particleProg, 'uPixelRatio'),
         uOpacityScale: gl.getUniformLocation(particleProg, 'uOpacityScale'),
+        uDensity: gl.getUniformLocation(particleProg, 'uDensity'),
+        uIsMobile: gl.getUniformLocation(particleProg, 'uIsMobile'),
         uTreeInner: gl.getUniformLocation(particleProg, 'uTreeInner'),
         uTreeOuter: gl.getUniformLocation(particleProg, 'uTreeOuter'),
         uOrnCol: gl.getUniformLocation(particleProg, 'uOrnCol'),
@@ -5409,11 +5636,14 @@
         gl.vertexAttribPointer(locSkyStar.aPhase, 1, gl.FLOAT, false, 24, 20);
         gl.uniformMatrix4fv(locSkyStar.uMVP, false, vpMat);
         gl.uniform1f(locSkyStar.uTime, elapsed);
-        // 手机 3x 超清画布收紧点径，电脑低 DPR 屏幕按视口高度补偿亮度与颗粒感
-        const basePointScale = isMobile ? Math.min(dpr, 2.25) : Math.max(dpr, viewH / 540.0);
-        const pointScale = recordingActive ? (basePointScale * (isMobile ? 1.30 : 1.22)) : basePointScale;
+        // 手机 3x 超清画布收紧点径；电脑端按真实 DPR 保持锐利颗粒感（仅在极低分屏时适度补偿）
+        const deskScale = dpr >= 1.5 ? dpr : Math.max(dpr, Math.min(1.35, viewH / 760.0));
+        const basePointScale = isMobile
+          ? (Math.min(dpr, 2.25) * (isWeChat ? 1.12 : 1.0))
+          : deskScale;
+        const pointScale = recordingActive ? (basePointScale * (isMobile ? 1.30 : 1.18)) : basePointScale;
         gl.uniform1f(locSkyStar.uPixelRatio, pointScale);
-        gl.drawArrays(gl.POINTS, 0, SKY_STAR_COUNT);
+        gl.drawArrays(gl.POINTS, 0, Math.max(80, Math.floor(SKY_STAR_COUNT * Math.min(1.0, userDensity + 0.15))));
         gl.disableVertexAttribArray(locSkyStar.aPos);
         gl.disableVertexAttribArray(locSkyStar.aSize);
         gl.disableVertexAttribArray(locSkyStar.aBright);
@@ -5541,7 +5771,12 @@
         gl.uniform1f(locP.uTime, elapsed);
         gl.uniform1f(locP.uMorph, currentMorph);
         gl.uniform1f(locP.uPixelRatio, pointScale);
-        gl.uniform1f(locP.uOpacityScale, recordingActive ? (isMobile ? 1.12 : 0.96) : (isMobile ? 0.88 : 0.78));
+        gl.uniform1f(locP.uIsMobile, isMobile ? 1.0 : 0.0);
+        const normalOp = isMobile
+          ? (isWeChat ? 1.06 : 0.90)
+          : ((useBloomFBO ? 0.68 : 0.84) * (isWeChat ? 1.12 : 1.0));
+        gl.uniform1f(locP.uOpacityScale, (recordingActive ? (isMobile ? 1.12 : 0.86) : normalOp) * userBrightness);
+        gl.uniform1f(locP.uDensity, userDensity);
         gl.uniform3fv(locP.uTreeInner, curTheme.treeInner);
         gl.uniform3fv(locP.uTreeOuter, curTheme.treeOuter);
         gl.uniform3fv(locP.uOrnCol, curTheme.ornCol);
@@ -5578,8 +5813,9 @@
         gl.vertexAttribPointer(locFxPt.aSize, 1, gl.FLOAT, false, 20, 12);
         gl.vertexAttribPointer(locFxPt.aWeight, 1, gl.FLOAT, false, 20, 16);
         gl.uniform3f(locFxPt.uColor, 0.86, 0.92, 1.0);
-        gl.uniform1f(locFxPt.uGain, recordingActive ? 0.68 : 0.50);
-        gl.drawArrays(gl.POINTS, 0, SNOW_COUNT);
+        const normalSnowGain = isWeChat ? 0.60 : 0.50;
+        gl.uniform1f(locFxPt.uGain, recordingActive ? 0.68 : normalSnowGain);
+        gl.drawArrays(gl.POINTS, 0, Math.max(40, Math.floor(SNOW_COUNT * userDensity)));
 
         for (let i = activeBursts.length - 1; i >= 0; i--) {
           const b = activeBursts[i];
@@ -5672,8 +5908,9 @@
           gl.enableVertexAttribArray(locBlur.aPos);
           gl.vertexAttribPointer(locBlur.aPos, 2, gl.FLOAT, false, 0, 0);
           gl.uniform1i(locBlur.uTex, 0);
-          const rx = 1.4 / fboBloomA.w;
-          const ry = 1.4 / fboBloomA.h;
+          const blurRad = isMobile ? 1.4 : 1.12;
+          const rx = blurRad / fboBloomA.w;
+          const ry = blurRad / fboBloomA.h;
 
           for (let pass = 0; pass < 2; pass++) {
             const mult = pass === 0 ? 1.0 : 1.65;
@@ -5700,9 +5937,19 @@
           gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
           gl.uniform1i(locComp.uBloom, 1);
           gl.uniform2f(locComp.uTexel, 1.0 / Math.max(fboScene.w, 1), 1.0 / Math.max(fboScene.h, 1));
-          gl.uniform1f(locComp.uSharp, recordingActive ? 0.0 : (isMobile ? 0.24 : 0.14));
-          gl.uniform1f(locComp.uExposure, recordingActive ? (isMobile ? 1.26 : 1.28) : (isMobile ? 1.10 : 1.18));
-          gl.uniform1f(locComp.uBloomGain, recordingActive ? (isMobile ? 0.50 : 0.58) : (isMobile ? 0.32 : 0.48));
+          const deskSharp = dpr >= 1.5 ? 0.04 : 0.05;
+          const normalSharp = isMobile ? (isWeChat ? 0.18 : 0.24) : deskSharp;
+          const normalExposure = isMobile
+            ? (isWeChat ? 1.26 : 1.12)
+            : (isWeChat ? 1.30 : 1.18);
+          const normalBloomGain = isMobile
+            ? (isWeChat ? 0.44 : 0.34)
+            : (isWeChat ? 0.52 : 0.44);
+          const expBoost = 0.84 + 0.16 * userBrightness;
+          const bloomBoost = 0.74 + 0.26 * userBrightness;
+          gl.uniform1f(locComp.uSharp, recordingActive ? 0.0 : normalSharp);
+          gl.uniform1f(locComp.uExposure, (recordingActive ? (isMobile ? 1.26 : 1.28) : normalExposure) * expBoost);
+          gl.uniform1f(locComp.uBloomGain, (recordingActive ? (isMobile ? 0.50 : 0.58) : normalBloomGain) * bloomBoost);
           gl.drawArrays(gl.TRIANGLES, 0, 6);
           gl.disableVertexAttribArray(locComp.aPos);
         }
