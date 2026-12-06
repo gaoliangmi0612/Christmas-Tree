@@ -1909,10 +1909,10 @@
           const pt = getGarlandPos(u);
           it.treePos = [pt[0] * 1.05, pt[1] - 0.14, pt[2] * 1.05];
 
-          // 3D 放射星芒相册模式：错落分布在中心星核四周的 3D 轨道上，无重叠无僵硬连杆
+          // 3D 放射星芒相册模式：手机保持紧致竖屏比例，电脑宽屏优雅舒展
           const ang = (i / Math.max(count, 1)) * Math.PI * 2 + 0.25;
-          const r = PHOTO_ORBIT_R[i % PHOTO_ORBIT_R.length];
-          const oy = CORE_Y + PHOTO_ORBIT_H[i % PHOTO_ORBIT_H.length];
+          const r = PHOTO_ORBIT_R[i % PHOTO_ORBIT_R.length] * (isMobile ? 1.0 : 1.32);
+          const oy = CORE_Y + PHOTO_ORBIT_H[i % PHOTO_ORBIT_H.length] * (isMobile ? 1.0 : 0.88);
           it.burstPos = [Math.cos(ang) * r, oy, Math.sin(ang) * r];
           it.tiltZ = PHOTO_TILTS[i % PHOTO_TILTS.length];
         }
@@ -2395,7 +2395,7 @@
         : null;
       const maxAniso = anisoExt ? Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4) : 1;
 
-      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 3 : 2);
       let viewW = window.innerWidth;
       let viewH = window.innerHeight;
       let worldSpinY = 0;
@@ -2416,7 +2416,7 @@
         const aspect = viewW / Math.max(viewH, 1);
         return aspect < 0.9
           ? Math.min(31.0, Math.max(21.0, 10.4 / (0.85 * Math.max(aspect, 0.42))))
-          : 19.0;
+          : 20.2;
       }
 
       function compileShader(type, src) {
@@ -2498,15 +2498,17 @@
       }
 
       function resizeCanvas(resetDist) {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 3 : 2);
         viewW = window.innerWidth;
         viewH = window.innerHeight;
         canvas.width = Math.max(1, Math.floor(viewW * dpr));
         canvas.height = Math.max(1, Math.floor(viewH * dpr));
         if (gl) {
           gl.viewport(0, 0, canvas.width, canvas.height);
-          const bw = Math.max(96, Math.floor(canvas.width * 0.36));
-          const bh = Math.max(96, Math.floor(canvas.height * 0.36));
+          const maxBloomSide = isMobile ? 460 : 720;
+          const bloomRatio = Math.min(0.36, maxBloomSide / Math.max(canvas.width, canvas.height, 1));
+          const bw = Math.max(96, Math.floor(canvas.width * bloomRatio));
+          const bh = Math.max(96, Math.floor(canvas.height * bloomRatio));
           useBloomFBO =
             allocFBO(fboScene, canvas.width, canvas.height, true) &&
             allocFBO(fboBloomA, bw, bh, false) &&
@@ -2650,8 +2652,8 @@
           } else {
             const img = new Image();
             img.onload = () => {
-              const pot512 = createAntiAliasedPOTCanvas(img, 512);
-              commitItem(pot512, img, 'image');
+              const pot1024 = createAntiAliasedPOTCanvas(img, 1024);
+              commitItem(pot1024, img, 'image');
             };
             img.onerror = () => {
               URL.revokeObjectURL(url);
@@ -3004,6 +3006,7 @@
         uniform float uTime;
         uniform float uMorph;
         uniform float uPanX;
+        uniform float uWide;
         uniform vec3 uSkyZenith;
         uniform vec3 uSkyMid;
         uniform vec3 uAurLow;
@@ -3056,24 +3059,25 @@
           float skyT = clamp((v - 0.35) / 0.65, 0.0, 1.0);
           vec3 sky = mix(uSkyMid, uSkyZenith, skyT);
 
-          float aurScale = 1.0 - 0.44 * tE;
-          float b1 = 0.618 + 0.052 * sin(uPan * 3.8 + 0.25) - 0.022 * cos(uPan * 7.4);
-          float b2 = 0.648 + 0.060 * sin(uPan * 3.4 - 1.25) + 0.018 * sin(uPan * 7.9 + 0.6);
-          float b3 = 0.735 + 0.036 * cos(uPan * 4.4 + 1.8);
+          float aurScale = (1.0 - mix(0.44, 0.40, uWide) * tE) * mix(1.0, 1.18, uWide);
+          float fMul = mix(1.0, 1.24, uWide);
+          float b1 = mix(0.618, 0.595, uWide) + mix(0.052, 0.062, uWide) * sin(uPan * 3.8 * fMul + 0.25) - 0.022 * cos(uPan * 7.4 * fMul);
+          float b2 = mix(0.648, 0.640, uWide) + mix(0.060, 0.068, uWide) * sin(uPan * 3.4 * fMul - 1.25) + 0.018 * sin(uPan * 7.9 * fMul + 0.6);
+          float b3 = mix(0.735, 0.725, uWide) + mix(0.036, 0.042, uWide) * cos(uPan * 4.4 * fMul + 1.8);
 
           vec3 aur = vec3(0.0);
-          aur += auroraRibbon(uPan, v, b1, -0.26, 5.4, 0.155, 0.25 * aurScale, 1.7);
-          aur += auroraRibbon(uPan, v, b2,  0.28, 6.2, 0.185, 0.28 * aurScale, 5.1);
-          aur += auroraRibbon(uPan, v, b3,  0.14, 4.6, 0.150, 0.13 * aurScale, 9.4);
+          aur += auroraRibbon(uPan, v, b1, mix(-0.26, -0.22, uWide), mix(5.4, 7.0, uWide), mix(0.155, 0.185, uWide), 0.25 * aurScale, 1.7);
+          aur += auroraRibbon(uPan, v, b2, mix( 0.28,  0.24, uWide), mix(6.2, 8.0, uWide), mix(0.185, 0.215, uWide), 0.28 * aurScale, 5.1);
+          aur += auroraRibbon(uPan, v, b3, mix( 0.14,  0.12, uWide), mix(4.6, 6.0, uWide), mix(0.150, 0.170, uWide), 0.13 * aurScale, 9.4);
 
-          // 爆开时山脉柔缓下沉至低地平线，保留同一片夜空的连贯感
-          float valley = (u - 0.50) / 0.28;
-          float mtnY = 0.585 - tE * 0.42
-            + 0.034 * sin(uPan * 4.2 + 0.9)
-            + 0.020 * sin(uPan * 9.1 - 1.1)
-            + 0.009 * cos(uPan * 17.8 + 0.4)
+          // 爆开时山脉柔缓下沉至低地平线，电脑宽屏山谷线条更舒展立体
+          float valley = (u - 0.50) / mix(0.28, 0.22, uWide);
+          float mtnY = mix(0.585, 0.555, uWide) - tE * 0.42
+            + mix(0.034, 0.048, uWide) * sin(uPan * mix(4.2, 5.2, uWide) + 0.9)
+            + mix(0.020, 0.026, uWide) * sin(uPan * mix(9.1, 11.4, uWide) - 1.1)
+            + mix(0.009, 0.012, uWide) * cos(uPan * mix(17.8, 22.8, uWide) + 0.4)
             + 0.004 * sin(uPan * 31.5 - 0.5)
-            - 0.058 * exp(-(valley * valley));
+            - mix(0.058, 0.088, uWide) * exp(-(valley * valley));
 
           float aboveMtn = clamp((v - mtnY) / (0.005 + 0.022 * tE), 0.0, 1.0);
           vec3 col = mix(uMtnCol, sky + aur, aboveMtn);
@@ -3118,7 +3122,7 @@
         `
       );
 
-      const SKY_STAR_COUNT = 820;
+      const SKY_STAR_COUNT = isMobile ? 820 : 2400;
       const skyStarArr = new Float32Array(SKY_STAR_COUNT * 6);
       for (let i = 0; i < SKY_STAR_COUNT; i++) {
         const o = i * 6;
@@ -3139,27 +3143,31 @@
       /* =========================================================================
          9.1 18 束独立 3D 放射光柱（清晰分束、暗部留空、带真实 3D 纵深倾角）
          ========================================================================= */
-      const N_BEAMS = 18;
+      const N_BEAMS = isMobile ? 18 : 22;
+      const PRIMARY_BEAMS = isMobile ? 12 : 14;
       const beamDirs = [];
       const beamLens = [];
       for (let i = 0; i < N_BEAMS; i++) {
         let dx, dy, dz, len;
-        if (i < 12) {
-          const ang = (i / 12.0) * Math.PI * 2 + randRange(-0.08, 0.08);
+        if (i < PRIMARY_BEAMS) {
+          const ang = (i / PRIMARY_BEAMS) * Math.PI * 2 + randRange(-0.08, 0.08);
           const zTilt = randRange(-0.58, 0.58);
           const xyS = Math.sqrt(Math.max(0.15, 1.0 - zTilt * zTilt));
-          dx = Math.cos(ang) * xyS;
-          dy = Math.sin(ang) * xyS * 1.15;
+          dx = Math.cos(ang) * xyS * (isMobile ? 1.0 : 1.28);
+          dy = Math.sin(ang) * xyS * (isMobile ? 1.15 : 1.0);
           dz = zTilt;
-          len = (i % 2 === 0) ? randRange(7.5, 13.0) : randRange(5.2, 8.6);
+          len = isMobile
+            ? ((i % 2 === 0) ? randRange(7.5, 13.0) : randRange(5.2, 8.6))
+            : ((i % 2 === 0) ? randRange(9.2, 16.0) : randRange(6.4, 10.6));
         } else {
-          const ang = ((i - 12) / 6.0) * Math.PI * 2 + 0.52;
+          const secN = N_BEAMS - PRIMARY_BEAMS;
+          const ang = ((i - PRIMARY_BEAMS) / secN) * Math.PI * 2 + 0.52;
           const zTilt = (i % 2 === 0) ? 0.78 : -0.78;
           const xyS = Math.sqrt(1.0 - zTilt * zTilt);
-          dx = Math.cos(ang) * xyS;
-          dy = Math.sin(ang) * xyS * 1.10;
+          dx = Math.cos(ang) * xyS * (isMobile ? 1.0 : 1.18);
+          dy = Math.sin(ang) * xyS * (isMobile ? 1.10 : 1.0);
           dz = zTilt;
-          len = randRange(6.8, 10.2);
+          len = isMobile ? randRange(6.8, 10.2) : randRange(7.8, 12.2);
         }
         const dl = Math.hypot(dx, dy, dz) || 1;
         beamDirs.push([dx / dl, dy / dl, dz / dl]);
@@ -3364,13 +3372,13 @@
           float r = length(uv);
           if (r > 0.5) discard;
 
-          // 普通星尘：紧致锐利星点；大颗粒散景：柔和通透的 3D 圆形光学光斑 + 亮核
-          float crispDot = 1.0 - smoothstep(0.14, 0.42, r);
-          float crispHalo = exp(-r * r * 17.0) * 0.45;
-          float crispShape = max(crispDot * 0.88, crispHalo);
+          // 普通星尘：紧致晶莹冰晶锐点（更清晰透亮）；大颗粒散景：柔和通透的 3D 圆形光学光斑 + 亮核
+          float crispDot = 1.0 - smoothstep(0.10, 0.36, r);
+          float crispHalo = exp(-r * r * 22.0) * 0.38;
+          float crispShape = max(crispDot * 0.94, crispHalo);
 
-          float bokehDisc = pow(max(0.0, 1.0 - smoothstep(0.22, 0.50, r)), 1.35) * 0.68;
-          float bokehCore = exp(-r * r * 14.0) * 0.82;
+          float bokehDisc = pow(max(0.0, 1.0 - smoothstep(0.20, 0.50, r)), 1.35) * 0.70;
+          float bokehCore = exp(-r * r * 15.0) * 0.86;
           float bokehShape = max(bokehDisc, bokehCore);
 
           float shape = mix(crispShape, bokehShape, vBokeh);
@@ -3422,14 +3430,14 @@
           // 中层过渡柔光星雾（r = 0.85 .. 4.9），自然衔接星核、光束与悬浮相片
           const phi = Math.acos(randRange(-1.0, 1.0));
           const th = randRange(0, Math.PI * 2);
-          const rad = 0.85 + Math.pow(rand(), 0.85) * 4.25;
+          const rad = 0.85 + Math.pow(rand(), 0.85) * (isMobile ? 4.25 : 4.85);
           const rSz = rand();
-          const isBig = rSz > 0.90;
-          const szMult = isBig ? randRange(2.2, 3.6) : (rSz > 0.64 ? randRange(1.15, 1.85) : randRange(0.52, 0.92));
+          const isBig = rSz > (isMobile ? 0.90 : 0.95);
+          const szMult = isBig ? randRange(2.2, 3.6) : (rSz > 0.66 ? randRange(1.15, 1.82) : randRange(0.52, 0.92));
           return {
             pos: [
-              rad * Math.sin(phi) * Math.cos(th),
-              CORE_Y + rad * Math.cos(phi) * 1.12,
+              rad * Math.sin(phi) * Math.cos(th) * (isMobile ? 1.0 : 1.25),
+              CORE_Y + rad * Math.cos(phi) * (isMobile ? 1.12 : 1.0),
               rad * Math.sin(phi) * Math.sin(th)
             ],
             szMult,
@@ -3438,15 +3446,15 @@
         } else {
           const phi = Math.acos(randRange(-1.0, 1.0));
           const th = randRange(0, Math.PI * 2);
-          const rad = 3.6 + Math.pow(rand(), 0.70) * 12.6;
+          const rad = 3.6 + Math.pow(rand(), 0.70) * (isMobile ? 12.6 : 15.6);
           const rSz = rand();
-          const isBig = rSz > 0.89;
-          const szMult = isBig ? randRange(2.6, 4.5) : (rSz > 0.64 ? randRange(1.25, 2.00) : randRange(0.52, 0.92));
+          const isBig = rSz > (isMobile ? 0.89 : 0.942);
+          const szMult = isBig ? randRange(2.6, 4.4) : (rSz > 0.66 ? randRange(1.22, 1.92) : randRange(0.52, 0.92));
           return {
             pos: [
-              rad * Math.sin(phi) * Math.cos(th) * 0.96,
-              CORE_Y + rad * Math.cos(phi) * 1.18,
-              rad * Math.sin(phi) * Math.sin(th) * 0.96
+              rad * Math.sin(phi) * Math.cos(th) * (isMobile ? 0.96 : 1.38),
+              CORE_Y + rad * Math.cos(phi) * (isMobile ? 1.18 : 0.96),
+              rad * Math.sin(phi) * Math.sin(th) * (isMobile ? 0.96 : 1.0)
             ],
             szMult,
             bokeh: isBig ? 1.0 : 0.0
@@ -3464,10 +3472,10 @@
       }
 
       // 1) 短截暗铜树干 -> 汇聚为小巧暖金星核微尘
-      const N_TRUNK = isMobile ? 960 : 1280;
+      const N_TRUNK = isMobile ? 960 : 2200;
       for (let i = 0; i < N_TRUNK; i++) {
         const tu = rand();
-        const ty = -5.55 + tu * 1.40;
+        const ty = (isMobile ? -5.55 : -5.50) + tu * (isMobile ? 1.40 : 1.45);
         const tr = (0.24 * (1.0 - tu * 0.25) + 0.03) * Math.pow(randRange(0.32, 1.0), 0.55);
         const ta = randRange(0, Math.PI * 2);
         const tfade = tu < 0.55 ? (0.85 + 0.15 * Math.sin(ta * 5.0)) : Math.max(0, (1.0 - tu) / 0.45);
@@ -3476,24 +3484,26 @@
         pushP(
           Math.cos(ta) * tr, ty, Math.sin(ta) * tr,
           tgt.pos[0], tgt.pos[1], tgt.pos[2],
-          tsz, tsz * tgt.szMult, 0.5, 0.56 * tfade, 4.0, randRange(0, 6.283), 0.0
+          tsz, tsz * tgt.szMult, 0.5, (isMobile ? 0.56 : 0.48) * tfade, 4.0, randRange(0, 6.283), 0.0
         );
       }
 
-      // 2) 精简清晰的 92 条卷曲银霜松枝（粒子克制、层次分明）
+      // 2) 卷曲银霜松枝（手机端保持精致流畅；电脑端 152 条极致高密 14 万级星尘丝络）
       const boughAnchors = [];
-      const N_LIMBS = isMobile ? 102 : 114;
-      const limbDense = isMobile ? 0.94 : 1.12;
+      const N_LIMBS = isMobile ? 102 : 152;
+      const limbDense = isMobile ? 0.94 : 1.92;
 
       for (let b = 0; b < N_LIMBS; b++) {
         const ut = 1.0 - Math.pow((b + 0.4) / N_LIMBS, 0.68);
-        const yRoot = -4.20 + ut * 10.05;
+        const yRoot = isMobile ? (-4.20 + ut * 10.05) : (-3.95 + ut * 9.80);
         const ang = b * 2.3999632 + randRange(-0.16, 0.16);
-        const maxLen = Math.pow(1.0 - ut, 0.88) * 3.92 + 0.20;
+        const maxLen = Math.pow(1.0 - ut, 0.88) * (isMobile ? 3.92 : 4.05) + 0.20;
         const bLen = maxLen * randRange(0.78, 1.18);
 
-        const droop = (1.12 - ut * 0.82) * (bLen / 3.5 + 0.14);
-        const lift = 0.26 * (1.0 - ut * 0.48);
+        const droop = isMobile
+          ? ((1.12 - ut * 0.82) * (bLen / 3.5 + 0.14))
+          : ((0.84 - ut * 0.60) * (bLen / 3.6 + 0.12));
+        const lift = (isMobile ? 0.26 : 0.28) * (1.0 - ut * 0.46);
         const curlDir = (b % 2 === 0) ? 1.0 : -1.0;
         const curlAmp = 0.34 * (bLen / 3.4) * curlDir;
         const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -3506,7 +3516,7 @@
           boughAnchors.push([dAnc * ca - swAnc * sa, yAnc - 0.08, dAnc * sa + swAnc * ca, ut]);
         }
 
-        const nFil = bLen > 1.3 ? 4 : 3;
+        const nFil = isMobile ? (bLen > 1.3 ? 4 : 3) : (bLen > 1.25 ? 6 : 4);
         for (let fl = 0; fl < nFil; fl++) {
           const flAng = ang + randRange(-0.24, 0.24);
           const flLen = bLen * randRange(0.76, 1.06);
@@ -3514,7 +3524,9 @@
           const fca = Math.cos(flAng), fsa = Math.sin(flAng);
           const isCrest = fl < 2;
 
-          const nPts = Math.max(12, Math.round(flLen * 21 * limbDense));
+          const nPts = isMobile
+            ? Math.max(12, Math.round(flLen * 21 * limbDense))
+            : Math.max(28, Math.round(flLen * 21 * limbDense));
           for (let k = 0; k < nPts; k++) {
             const s = Math.pow(rand(), 0.58);
             const dist = 0.16 * (1.0 - ut * 0.7) + s * flLen;
@@ -3529,12 +3541,12 @@
 
             const radAxis = Math.hypot(px, pz);
             const coreAO = Math.max(0.22, Math.min(1.0, Math.pow(radAxis / (maxLen * 0.36 + 0.12), 0.85)));
-            const frontF = Math.max(0.24, Math.min(1.12, (pz / (maxLen + 0.45)) * 0.52 + 0.62));
+            const frontF = Math.max(0.24, Math.min(1.14, (pz / (maxLen + 0.45)) * 0.54 + 0.62));
             const ridgeF = 0.44 + 0.56 * Math.pow(s, 0.62);
-            const shade = frontF * ridgeF * (isCrest ? 1.25 : 0.80) * (0.45 + 0.55 * coreAO);
-            const alpha = randRange(0.32, 0.66) * (0.38 + 0.66 * shade) * coreAO;
+            const shade = frontF * ridgeF * (isCrest ? 1.30 : 0.78) * (0.45 + 0.55 * coreAO);
+            const alpha = (isMobile ? randRange(0.32, 0.66) : randRange(0.20, 0.42)) * (0.38 + 0.66 * shade) * coreAO;
 
-            const tsz = randRange(1.05, 2.45);
+            const tsz = isMobile ? randRange(1.05, 2.45) : randRange(0.95, 2.05);
             const tgt = makeStarburstTarget('mixed');
             pushP(
               px, py, pz,
@@ -3544,7 +3556,7 @@
           }
         }
 
-        const nPuffs = Math.max(2, Math.round(bLen * 1.6));
+        const nPuffs = Math.max(2, Math.round(bLen * (isMobile ? 1.6 : 2.2)));
         for (let pf = 0; pf < nPuffs; pf++) {
           const sp = randRange(0.38, 0.96);
           const pd = 0.14 * (1.0 - ut * 0.7) + sp * bLen;
@@ -3557,63 +3569,82 @@
           const pAng = ang + side * randRange(0.50, 1.15);
           const pLen = randRange(0.34, 0.72) * (1.0 - ut * 0.40);
           const pca = Math.cos(pAng), psa = Math.sin(pAng);
-          const nPP = isMobile ? 14 : 18;
+          const nPP = isMobile ? 14 : 24;
           for (let k = 0; k < nPP; k++) {
             const tp = rand();
             const px = px0 + tp * pLen * pca + randNorm(0.055);
             const pz = pz0 + tp * pLen * psa + randNorm(0.055);
-            const py = py0 - 0.18 * pLen * Math.pow(tp, 1.3) + randNorm(0.05);
-            const sh = (0.48 + 0.52 * tp) * 0.92;
-            const tsz = randRange(0.95, 2.15);
+            const py = py0 - 0.16 * pLen * Math.pow(tp, 1.3) + randNorm(0.05);
+            const sh = (0.48 + 0.52 * tp) * 0.94;
+            const tsz = isMobile ? randRange(0.95, 2.15) : randRange(0.90, 1.85);
             const tgt = makeStarburstTarget('mixed');
             pushP(
               px, py, pz,
               tgt.pos[0], tgt.pos[1], tgt.pos[2],
-              tsz, tsz * tgt.szMult, sh, randRange(0.28, 0.56) * sh, 0.0, randRange(0, 6.283), tgt.bokeh
+              tsz, tsz * tgt.szMult, sh, (isMobile ? randRange(0.28, 0.56) : randRange(0.18, 0.36)) * sh, 0.0, randRange(0, 6.283), tgt.bokeh
             );
           }
         }
       }
 
       // 树尖银霜小簇
-      const N_APEX = isMobile ? 520 : 680;
+      const N_APEX = isMobile ? 520 : 1200;
       for (let i = 0; i < N_APEX; i++) {
         const at = rand();
         const ay = 5.05 + at * 0.92;
         const ar = Math.pow(1.0 - at, 0.85) * 0.66 * Math.pow(randRange(0.22, 1.0), 0.5);
         const aa = randRange(0, Math.PI * 2);
         const tgt = makeStarburstTarget('core');
-        const tsz = randRange(1.15, 2.25);
+        const tsz = isMobile ? randRange(1.15, 2.25) : randRange(1.0, 1.95);
         pushP(
           Math.cos(aa) * ar, ay, Math.sin(aa) * ar,
           tgt.pos[0], tgt.pos[1], tgt.pos[2],
-          tsz, tsz * tgt.szMult, 0.92, randRange(0.32, 0.58), 0.0, randRange(0, 6.283), 0.0
+          tsz, tsz * tgt.szMult, 0.96, isMobile ? randRange(0.32, 0.58) : randRange(0.24, 0.48), 0.0, randRange(0, 6.283), 0.0
         );
       }
 
-      // 3) 20 颗玫瑰红/红宝石星尘绒球（爆开后整簇保留并顺着光束漂浮在星海之中！）
+      // 电脑端专属：1,400 颗外梢钻白晶闪星点（大幅提升大屏树冠晶莹感与通透亮度！）
+      if (!isMobile) {
+        const N_DIAMOND = 1400;
+        for (let i = 0; i < N_DIAMOND; i++) {
+          const ud = 1.0 - Math.pow(randRange(0.02, 1.0), 0.60);
+          const ad = i * 2.3999632;
+          const rd = (Math.pow(1.0 - ud, 0.88) * 4.02 + 0.16) * randRange(0.76, 1.06);
+          const yd = -4.00 + ud * 9.75 + randRange(-0.18, 0.18);
+          const tgt = makeStarburstTarget('mixed');
+          const tsz = randRange(1.6, 2.9);
+          pushP(
+            Math.cos(ad) * rd, yd, Math.sin(ad) * rd,
+            tgt.pos[0], tgt.pos[1], tgt.pos[2],
+            tsz, tsz * tgt.szMult, 1.0, randRange(0.45, 0.86), 5.0, randRange(0, 6.283), tgt.bokeh
+          );
+        }
+      }
+
+      // 3) 玫瑰红/红宝石星尘绒球（手机 20 簇，电脑 24 簇，爆开后整簇漂浮星海！）
       for (let i = boughAnchors.length - 1; i > 0; i--) {
         const j = Math.floor(rand() * (i + 1));
         const tmp = boughAnchors[i]; boughAnchors[i] = boughAnchors[j]; boughAnchors[j] = tmp;
       }
+      const ORN_TARGET_COUNT = isMobile ? 20 : 24;
       const chosenOrns = [];
-      for (let i = 0; i < boughAnchors.length && chosenOrns.length < 20; i++) {
+      for (let i = 0; i < boughAnchors.length && chosenOrns.length < ORN_TARGET_COUNT; i++) {
         const cand = boughAnchors[i];
         let ok = true;
         for (let k = 0; k < chosenOrns.length; k++) {
           const c = chosenOrns[k];
-          if (Math.hypot(cand[0] - c[0], cand[1] - c[1], cand[2] - c[2]) < 1.18) { ok = false; break; }
+          if (Math.hypot(cand[0] - c[0], cand[1] - c[1], cand[2] - c[2]) < (isMobile ? 1.18 : 1.08)) { ok = false; break; }
         }
         if (ok) chosenOrns.push(cand);
       }
-      const ORN_PTS = isMobile ? 96 : 126;
+      const ORN_PTS = isMobile ? 96 : 185;
       chosenOrns.forEach((orb, idxR) => {
         const rx = orb[0], ry = orb[1], rz = orb[2], ur = orb[3];
-        const radOrb = randRange(0.24, 0.32) * (1.0 - ur * 0.24);
+        const radOrb = randRange(0.24, 0.34) * (1.0 - ur * 0.24);
         const dB = beamDirs[idxR % N_BEAMS];
-        const oDist = 3.2 + (idxR % 4) * 1.45;
+        const oDist = (isMobile ? 3.2 : 3.8) + (idxR % 4) * (isMobile ? 1.45 : 1.80);
         const bx = dB[0] * oDist, by = CORE_Y + dB[1] * oDist, bz = dB[2] * oDist;
-        const clusterPhase = (idxR / 20.0) * Math.PI * 2; // 同一簇同步起飞保持绒球完整形态！
+        const clusterPhase = (idxR / Math.max(chosenOrns.length, 1)) * Math.PI * 2;
 
         for (let k = 0; k < ORN_PTS; k++) {
           const phi = Math.acos(randRange(-1.0, 1.0));
@@ -3624,18 +3655,18 @@
           const dy = rr * Math.cos(phi);
           const dz = rr * Math.sin(phi) * Math.sin(th);
           const coreW = Math.max(0.18, Math.min(1.0, 1.0 - rn * 0.72));
-          const tsz = randRange(1.3, 2.5);
+          const tsz = randRange(1.25, 2.45);
           pushP(
             rx + dx, ry + dy, rz + dz,
-            bx + dx * 1.25, by + dy * 1.25, bz + dz * 1.25,
-            tsz, tsz * 1.1, coreW, randRange(0.28, 0.56) * (0.65 + 0.45 * coreW),
+            bx + dx * 1.28, by + dy * 1.28, bz + dz * 1.28,
+            tsz, tsz * 1.12, coreW, (isMobile ? randRange(0.28, 0.56) : randRange(0.24, 0.48)) * (0.65 + 0.45 * coreW),
             1.0, clusterPhase, 0.0
           );
         }
       });
 
-      // 4) 极细暗金粒子飘带（爆开后汇入 6 束暖金色放射光束）
-      const N_GARLAND = isMobile ? 2100 : 2800;
+      // 4) 极细暗金粒子飘带（爆开后汇入暖金色放射光束）
+      const N_GARLAND = isMobile ? 2100 : 5400;
       for (let i = 0; i < N_GARLAND; i++) {
         const ug = Math.pow(randRange(0.03, 0.90), 0.86);
         const pt = getGarlandPos(ug);
@@ -3644,36 +3675,36 @@
         const jy = isDust ? randNorm(0.12) : randNorm(0.022);
         const rr = Math.hypot(pt[0], pt[2]) + jr;
 
-        const bIdx = ((i % 6) * 3 + 1) % N_BEAMS;
+        const bIdx = ((i % (isMobile ? 6 : 7)) * 3 + 1) % N_BEAMS;
         const dB = beamDirs[bIdx];
         const bDist = 0.35 + Math.pow(ug, 1.05) * beamLens[bIdx] * 0.95;
         const bx = dB[0] * bDist + randNorm(0.18);
         const by = CORE_Y + dB[1] * bDist + randNorm(0.18);
         const bz = dB[2] * bDist + randNorm(0.18);
-        const tsz = isDust ? randRange(1.0, 2.0) : randRange(1.2, 2.3);
-        const isBig = (i % 18 === 0);
+        const tsz = isDust ? randRange(1.0, 1.95) : randRange(1.15, 2.2);
+        const isBig = (i % (isMobile ? 18 : 26) === 0);
         pushP(
           Math.cos(pt[3]) * rr, pt[1] + jy, Math.sin(pt[3]) * rr,
           bx, by, bz,
           tsz, isBig ? tsz * 2.4 : tsz * 1.05, 0.85,
-          isDust ? randRange(0.24, 0.48) : randRange(0.45, 0.74),
+          isDust ? randRange(0.22, 0.44) : (isMobile ? randRange(0.45, 0.74) : randRange(0.36, 0.64)),
           2.0, ug * Math.PI * 2, isBig ? 1.0 : 0.0
         );
       }
 
       // 5) 稀疏冰蓝露珠 -> 冰蓝 3D 散景光斑
-      const N_BLUE = 108;
+      const N_BLUE = isMobile ? 108 : 160;
       for (let i = 0; i < N_BLUE; i++) {
         const ub = 1.0 - Math.pow(randRange(0.05, 0.96), 0.58);
         const ab = i * 2.3999632 + 1.2;
-        const rb = (Math.pow(1.0 - ub, 0.88) * 4.02 + 0.18) * randRange(0.86, 1.12);
-        const yb = -4.25 + ub * 9.85 + randRange(-0.18, 0.18);
+        const rb = (Math.pow(1.0 - ub, 0.88) * 4.04 + 0.18) * randRange(0.86, 1.12);
+        const yb = (isMobile ? -4.25 : -4.00) + ub * 9.75 + randRange(-0.18, 0.18);
         const tgt = makeStarburstTarget('mixed');
-        const tsz = randRange(2.4, 3.8);
+        const tsz = randRange(2.3, 3.8);
         pushP(
           Math.cos(ab) * rb, yb, Math.sin(ab) * rb,
           tgt.pos[0], tgt.pos[1], tgt.pos[2],
-          tsz, randRange(3.2, 5.8), 1.0, randRange(0.68, 1.0),
+          tsz, randRange(3.2, 5.6), 1.0, randRange(0.68, 1.0),
           3.0, randRange(0, 6.283), 1.0
         );
       }
@@ -3688,17 +3719,15 @@
       }
       for (let e = 0; e < 10; e++) {
         const p0 = starVerts[e], p1 = starVerts[(e + 1) % 10];
-        const layers = [
-          { sc: 1.00, n: 90, sz: 2.0, al: 0.80 },
-          { sc: 0.85, n: 56, sz: 1.4, al: 0.38 }
-        ];
+        const layers = isMobile
+          ? [{ sc: 1.00, n: 90, sz: 2.0, al: 0.80 }, { sc: 0.85, n: 56, sz: 1.4, al: 0.38 }]
+          : [{ sc: 1.00, n: 130, sz: 1.95, al: 0.82 }, { sc: 0.85, n: 80, sz: 1.35, al: 0.38 }];
         layers.forEach((L) => {
           for (let k = 0; k < L.n; k++) {
             const frac = k / (L.n - 1);
             const lx = (p0[0] + (p1[0] - p0[0]) * frac) * L.sc + randNorm(0.008);
             const ly = (p0[1] + (p1[1] - p0[1]) * frac) * L.sc + randNorm(0.008);
             const lz = randNorm(0.014);
-            // 爆开时五角星缩小至 0.74 倍并优雅落在 (0, CORE_Y, 0)
             pushP(
               lx, STAR_Y + ly, lz,
               lx * 0.74, CORE_Y + ly * 0.74, lz,
@@ -3708,39 +3737,45 @@
         });
       }
 
-      // 7) 环绕树身与星河的轻盈氛围星雾（让圣诞树与周围夜空自然融合、毫无突兀切割感）
-      const N_AURA_MIST = isMobile ? 1800 : 2600;
+      // 7) 环绕树身与宽屏星河的轻盈氛围星雾（电脑端同步铺满 16:9 左右远景深邃星海）
+      const N_AURA_MIST = isMobile ? 1800 : 9200;
       for (let i = 0; i < N_AURA_MIST; i++) {
         const u = rand();
-        const isGroundDrift = (i % 5 === 0);
         let tx, ty, tz, tsz, al;
-        if (isGroundDrift) {
+        if (!isMobile && (i % 3 === 0)) {
+          // 电脑端 16:9 宽屏全景星尘薄雾
+          tx = randRange(-17.5, 17.5);
+          ty = randRange(-6.2, 8.8);
+          tz = randRange(-12.0, 9.0);
+          tsz = rand() > 0.90 ? randRange(1.9, 3.0) : randRange(0.85, 1.75);
+          al = randRange(0.10, 0.28);
+        } else if (i % 5 === 0) {
           // 树底轻柔弥散的冬夜寒霜微尘
           const rad = 0.8 + Math.pow(rand(), 0.72) * 5.6;
           const ang = randRange(0, Math.PI * 2);
           tx = Math.cos(ang) * rad;
           tz = Math.sin(ang) * rad;
-          ty = -5.55 + randRange(-0.45, 1.35);
+          ty = -5.45 + randRange(-0.45, 1.35);
           tsz = randRange(0.95, 2.25);
           al = randRange(0.14, 0.34);
         } else {
           // 围绕树冠外缘缓慢呼吸的柔光星尘晕
-          const yTree = -4.6 + u * 11.2;
-          const envR = Math.pow(Math.max(0.02, 1.0 - u), 0.85) * 4.3 + 0.75;
-          const rad = envR * randRange(0.88, 1.65);
+          const yTree = -4.5 + u * 11.1;
+          const envR = Math.pow(Math.max(0.02, 1.0 - u), 0.85) * 4.35 + 0.78;
+          const rad = envR * randRange(0.88, 1.75);
           const ang = randRange(0, Math.PI * 2);
           tx = Math.cos(ang) * rad;
           tz = Math.sin(ang) * rad;
           ty = yTree + randNorm(0.35);
-          tsz = rand() > 0.88 ? randRange(2.1, 3.4) : randRange(0.9, 1.9);
-          al = randRange(0.12, 0.34);
+          tsz = rand() > 0.88 ? randRange(2.0, 3.2) : randRange(0.88, 1.85);
+          al = randRange(0.11, 0.30);
         }
         const tgt = makeStarburstTarget('mixed');
         const isBig = tgt.bokeh > 0.5 || tsz > 2.4;
         pushP(
           tx, ty, tz,
           tgt.pos[0], tgt.pos[1], tgt.pos[2],
-          tsz, isBig ? randRange(2.6, 4.6) : tsz * tgt.szMult,
+          tsz, isBig ? randRange(2.6, 4.5) : tsz * tgt.szMult,
           randRange(0.55, 1.0), al, 0.0, randRange(0, 6.283), isBig ? 1.0 : 0.0
         );
       }
@@ -3884,17 +3919,18 @@
         `
       );
 
-      const SNOW_COUNT = isMobile ? 460 : 720;
+      const SNOW_COUNT = isMobile ? 460 : 1200;
+      const snowSpanX = isMobile ? 15 : 23;
       const snowData = new Float32Array(SNOW_COUNT * 5);
       const snowSpeed = new Float32Array(SNOW_COUNT);
       for (let i = 0; i < SNOW_COUNT; i++) {
         const o = i * 5;
-        const isBigFlake = (i % 11 === 0);
-        snowData[o]     = randRange(-15, 15);
+        const isBigFlake = (i % 10 === 0);
+        snowData[o]     = randRange(-snowSpanX, snowSpanX);
         snowData[o + 1] = randRange(-9.5, 12.5);
         snowData[o + 2] = randRange(-13, 13);
         snowData[o + 3] = isBigFlake ? randRange(2.5, 3.8) : randRange(1.0, 2.2);
-        snowData[o + 4] = isBigFlake ? randRange(0.22, 0.42) : randRange(0.26, 0.62);
+        snowData[o + 4] = isBigFlake ? randRange(0.24, 0.44) : randRange(0.26, 0.62);
         snowSpeed[i] = isBigFlake ? randRange(0.45, 0.85) : randRange(0.28, 0.68);
       }
       const snowVbo = gl.createBuffer();
@@ -3936,11 +3972,12 @@
         `
         precision mediump float;
         uniform sampler2D uTex;
+        uniform vec2 uThresh;
         varying vec2 vUV;
         void main() {
           vec3 c = texture2D(uTex, vUV).rgb;
           float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          float soft = smoothstep(0.50, 1.12, lum);
+          float soft = smoothstep(uThresh.x, uThresh.y, lum);
           gl_FragColor = vec4(c * soft, 1.0);
         }
         `
@@ -3984,6 +4021,10 @@
         precision mediump float;
         uniform sampler2D uScene;
         uniform sampler2D uBloom;
+        uniform vec2 uTexel;
+        uniform float uSharp;
+        uniform float uExposure;
+        uniform float uBloomGain;
         varying vec2 vUV;
 
         vec3 acesFilm(vec3 x) {
@@ -3993,8 +4034,15 @@
 
         void main() {
           vec3 baseCol = texture2D(uScene, vUV).rgb;
+          // 克制 4 邻域光学微锐化：让手机 3x 屏幕与电脑大屏的松针粒子和空心星边缘更干脆通透
+          vec3 nUp = texture2D(uScene, vUV + vec2(0.0, uTexel.y)).rgb;
+          vec3 nDn = texture2D(uScene, vUV - vec2(0.0, uTexel.y)).rgb;
+          vec3 nLt = texture2D(uScene, vUV - vec2(uTexel.x, 0.0)).rgb;
+          vec3 nRt = texture2D(uScene, vUV + vec2(uTexel.x, 0.0)).rgb;
+          vec3 sharpBase = max(vec3(0.0), baseCol + (baseCol * 4.0 - (nUp + nDn + nLt + nRt)) * uSharp);
+
           vec3 bloomCol = texture2D(uBloom, vUV).rgb;
-          vec3 hdr = baseCol * 1.08 + bloomCol * 0.40;
+          vec3 hdr = sharpBase * uExposure + bloomCol * uBloomGain;
           vec3 mapped = acesFilm(hdr);
           vec2 dv = vUV - 0.5;
           float vig = 1.0 - dot(dv, dv) * 0.22;
@@ -4009,6 +4057,7 @@
         uTime: gl.getUniformLocation(bgProg, 'uTime'),
         uMorph: gl.getUniformLocation(bgProg, 'uMorph'),
         uPanX: gl.getUniformLocation(bgProg, 'uPanX'),
+        uWide: gl.getUniformLocation(bgProg, 'uWide'),
         uSkyZenith: gl.getUniformLocation(bgProg, 'uSkyZenith'),
         uSkyMid: gl.getUniformLocation(bgProg, 'uSkyMid'),
         uAurLow: gl.getUniformLocation(bgProg, 'uAurLow'),
@@ -4097,7 +4146,8 @@
 
       const locBright = {
         aPos: gl.getAttribLocation(brightProg, 'aPos'),
-        uTex: gl.getUniformLocation(brightProg, 'uTex')
+        uTex: gl.getUniformLocation(brightProg, 'uTex'),
+        uThresh: gl.getUniformLocation(brightProg, 'uThresh')
       };
       const locBlur = {
         aPos: gl.getAttribLocation(blurProg, 'aPos'),
@@ -4107,7 +4157,11 @@
       const locComp = {
         aPos: gl.getAttribLocation(compProg, 'aPos'),
         uScene: gl.getUniformLocation(compProg, 'uScene'),
-        uBloom: gl.getUniformLocation(compProg, 'uBloom')
+        uBloom: gl.getUniformLocation(compProg, 'uBloom'),
+        uTexel: gl.getUniformLocation(compProg, 'uTexel'),
+        uSharp: gl.getUniformLocation(compProg, 'uSharp'),
+        uExposure: gl.getUniformLocation(compProg, 'uExposure'),
+        uBloomGain: gl.getUniformLocation(compProg, 'uBloomGain')
       };
 
       /* =========================================================================
@@ -4291,6 +4345,7 @@
         gl.uniform1f(locBg.uTime, elapsed);
         gl.uniform1f(locBg.uMorph, currentMorph);
         gl.uniform1f(locBg.uPanX, cam.yaw * 0.16);
+        gl.uniform1f(locBg.uWide, isMobile ? 0.0 : 1.0);
         gl.uniform3fv(locBg.uSkyZenith, curTheme.skyZenith);
         gl.uniform3fv(locBg.uSkyMid, curTheme.skyMid);
         gl.uniform3fv(locBg.uAurLow, curTheme.aurLow);
@@ -4315,7 +4370,9 @@
         gl.vertexAttribPointer(locSkyStar.aPhase, 1, gl.FLOAT, false, 24, 20);
         gl.uniformMatrix4fv(locSkyStar.uMVP, false, vpMat);
         gl.uniform1f(locSkyStar.uTime, elapsed);
-        gl.uniform1f(locSkyStar.uPixelRatio, dpr);
+        // 手机 3x 超清画布收紧点径，电脑低 DPR 屏幕按视口高度补偿亮度与颗粒感
+        const pointScale = isMobile ? Math.min(dpr, 2.25) : Math.max(dpr, viewH / 540.0);
+        gl.uniform1f(locSkyStar.uPixelRatio, pointScale);
         gl.drawArrays(gl.POINTS, 0, SKY_STAR_COUNT);
         gl.disableVertexAttribArray(locSkyStar.aPos);
         gl.disableVertexAttribArray(locSkyStar.aSize);
@@ -4442,8 +4499,8 @@
         gl.uniformMatrix4fv(locP.uMVP, false, rootMVP);
         gl.uniform1f(locP.uTime, elapsed);
         gl.uniform1f(locP.uMorph, currentMorph);
-        gl.uniform1f(locP.uPixelRatio, dpr);
-        gl.uniform1f(locP.uOpacityScale, isMobile ? 0.84 : 0.74);
+        gl.uniform1f(locP.uPixelRatio, pointScale);
+        gl.uniform1f(locP.uOpacityScale, isMobile ? 0.88 : 0.78);
         gl.uniform3fv(locP.uTreeInner, curTheme.treeInner);
         gl.uniform3fv(locP.uTreeOuter, curTheme.treeOuter);
         gl.uniform3fv(locP.uOrnCol, curTheme.ornCol);
@@ -4466,7 +4523,7 @@
         gl.enableVertexAttribArray(locFxPt.aSize);
         gl.enableVertexAttribArray(locFxPt.aWeight);
         gl.uniformMatrix4fv(locFxPt.uMVP, false, vpMat);
-        gl.uniform1f(locFxPt.uPixelRatio, dpr);
+        gl.uniform1f(locFxPt.uPixelRatio, pointScale);
 
         for (let i = 0; i < SNOW_COUNT; i++) {
           const o = i * 5;
@@ -4564,6 +4621,7 @@
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, fboScene.tex);
           gl.uniform1i(locBright.uTex, 0);
+          gl.uniform2f(locBright.uThresh, isMobile ? 0.58 : 0.45, isMobile ? 1.18 : 1.05);
           gl.drawArrays(gl.TRIANGLES, 0, 6);
           gl.disableVertexAttribArray(locBright.aPos);
 
@@ -4598,6 +4656,10 @@
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
           gl.uniform1i(locComp.uBloom, 1);
+          gl.uniform2f(locComp.uTexel, 1.0 / Math.max(fboScene.w, 1), 1.0 / Math.max(fboScene.h, 1));
+          gl.uniform1f(locComp.uSharp, isMobile ? 0.24 : 0.14);
+          gl.uniform1f(locComp.uExposure, isMobile ? 1.10 : 1.18);
+          gl.uniform1f(locComp.uBloomGain, isMobile ? 0.32 : 0.48);
           gl.drawArrays(gl.TRIANGLES, 0, 6);
           gl.disableVertexAttribArray(locComp.aPos);
         }
