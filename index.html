@@ -6,14 +6,31 @@
   <meta name="theme-color" content="#040712" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="极光圣诞树" />
+  <meta name="description" content="3D 极光粒子圣诞树与专属旋转回忆相册，支持上传照片视频、隔空手势、树顶许愿星、一键生成二维码海报与 8 秒星河短片。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="极光星愿圣诞树 · 2026" />
+  <meta property="og:description" content="点亮你的专属 3D 极光圣诞树：挂上回忆照片、隔空张掌绽放星河、向树顶星许愿，一键生成海报或 8 秒动态短片。" />
+  <meta property="og:url" content="https://gaoliangmi0612.github.io/Christmas-Tree/" />
+  <meta property="og:image" content="https://gaoliangmi0612.github.io/Christmas-Tree/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="极光星愿圣诞树 · 2026" />
+  <meta name="twitter:description" content="点亮你的专属 3D 极光粒子圣诞树与旋转回忆相册。" />
+  <meta name="twitter:image" content="https://gaoliangmi0612.github.io/Christmas-Tree/og-cover.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23040712'/%3E%3Cpath d='M32 10l4.3 10.6L48 21.8l-8.8 7.6 2.7 11.4L32 34.7l-9.9 6.1 2.7-11.4-8.8-7.6 11.7-1.2z' fill='none' stroke='%23d8f6ee' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 39l11 16H21z' fill='%235cdcc0' opacity='0.78'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="https://gaoliangmi0612.github.io/Christmas-Tree/og-cover.png" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E6%9E%81%E5%85%89%E6%98%9F%E6%84%BF%E5%9C%A3%E8%AF%9E%E6%A0%91%202026%22%2C%22short_name%22%3A%22%E6%9E%81%E5%85%89%E5%9C%A3%E8%AF%9E%E6%A0%91%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23040712%22%2C%22theme_color%22%3A%22%23040712%22%7D" />
   <title>极光星愿圣诞树 · 2026</title>
-  <!-- 百度统计 -->
+  <!-- 百度统计（异步加载不阻塞首帧，仅记录匿名访问量，不接触本地照片与摄像头） -->
   <script>
     var _hmt = _hmt || [];
     (function() {
       var hm = document.createElement("script");
+      hm.async = true;
       hm.src = "https://hm.baidu.com/hm.js?7419b0c3f26cc68338bc9dbeab8ae707";
-      var s = document.getElementsByTagName("script")[0]; 
+      var s = document.getElementsByTagName("script")[0];
       s.parentNode.insertBefore(hm, s);
     })();
   </script>
@@ -871,8 +888,348 @@
       }
     }
   </style>
+
+  <style id="v16-upgrade-style">
+    /* ===== 轻量启动层（首帧渲染完即优雅淡出，彻底消除白/黑等待） ===== */
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 72, 74, 0.28), #040712 68%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      pointer-events: auto;
+      opacity: 1;
+      transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #boot-splash.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .boot-star {
+      width: 44px;
+      height: 44px;
+      color: rgba(235, 248, 255, 0.94);
+      filter: drop-shadow(0 0 14px rgba(130, 230, 206, 0.45));
+      animation: bootPulse 1.8s ease-in-out infinite;
+    }
+    .boot-text {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    @keyframes bootPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.72; }
+      50%      { transform: scale(1.06); opacity: 1; }
+    }
+
+    /* 无 WebGL 时画布优雅兜底渐变 */
+    #gl-canvas.no-webgl {
+      background:
+        radial-gradient(ellipse 75% 42% at 62% 24%, rgba(36, 178, 138, 0.22), transparent 65%),
+        radial-gradient(ellipse 68% 36% at 32% 30%, rgba(74, 64, 152, 0.22), transparent 62%),
+        linear-gradient(180deg, #050a18 0%, #081224 54%, #03050c 100%);
+    }
+
+    /* ===== 克制可发现性微提示（箭头、编辑笔、首次手势提示） ===== */
+    .theme-chevron {
+      width: 13px !important;
+      height: 13px !important;
+      opacity: 0.56;
+      margin-left: -2px;
+    }
+    .greeting-title-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .greeting-edit-ic {
+      width: 14px !important;
+      height: 14px !important;
+      opacity: 0.48;
+      color: rgba(255, 250, 245, 0.92);
+      flex-shrink: 0;
+    }
+
+    #first-hint {
+      position: fixed;
+      left: 50%;
+      bottom: calc(150px + var(--safe-bottom));
+      transform: translate(-50%, 8px);
+      z-index: 16;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.84);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 320ms ease, transform 320ms var(--spring);
+    }
+    #first-hint.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    body.zen-mode #first-hint { opacity: 0 !important; }
+
+    /* ===== 线性手势教程图标 + 隐私说明条 ===== */
+    .guide-icon svg {
+      width: 19px;
+      height: 19px;
+      color: rgba(255, 255, 255, 0.90);
+      stroke-width: 1.75;
+    }
+    .privacy-note {
+      margin: 10px 0 0;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--ink-tertiary);
+    }
+    .sheet-subnote {
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      text-align: center;
+      padding: 0 8px 4px;
+      line-height: 1.4;
+    }
+
+    /* ===== Apple iOS 原生风开关行 ===== */
+    .apple-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--sheet-elevated);
+    }
+    .apple-toggle-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .apple-toggle-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+    .apple-toggle-sub {
+      font-size: 11.5px;
+      color: var(--ink-tertiary);
+      line-height: 1.35;
+    }
+    .ios-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .ios-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+    .ios-switch-track {
+      width: 48px;
+      height: 28px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.20);
+      transition: background-color 200ms ease;
+      position: relative;
+      pointer-events: none;
+    }
+    .ios-switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+      transition: transform 220ms var(--spring);
+    }
+    .ios-switch input:checked + .ios-switch-track {
+      background: #30d158;
+    }
+    .ios-switch input:checked + .ios-switch-track::after {
+      transform: translateX(20px);
+    }
+    .ios-switch input:focus-visible + .ios-switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ===== 许愿星弹窗 + 天空浮现愿望光带 ===== */
+    #wish-banner {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -10px);
+      z-index: 26;
+      max-width: calc(100vw - 36px);
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-family: var(--font-serif);
+      font-size: 14px;
+      color: rgba(255, 248, 232, 0.96);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 380ms ease, transform 380ms var(--spring);
+    }
+    #wish-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .wish-countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #a8f0dc;
+      background: rgba(92, 220, 192, 0.14);
+      padding: 5px 11px;
+      border-radius: 9999px;
+      margin-bottom: 10px;
+    }
+    .wish-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 4px;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+    .wish-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--sheet-elevated);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      max-width: 100%;
+    }
+    .wish-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 220px;
+    }
+    .wish-chip-del {
+      border: 0;
+      background: transparent;
+      color: var(--ink-tertiary);
+      padding: 0 2px;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .wish-sub-btn {
+      width: 100%;
+      margin-top: 8px;
+      height: 44px;
+      border-radius: 14px;
+      font-size: 13.5px;
+    }
+
+    /* ===== 8 秒星河短片录制悬浮胶囊 + 预览弹窗 ===== */
+    #rec-pill {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 65;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 4px 14px;
+      border-radius: 26px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 240ms var(--spring);
+    }
+    #rec-pill.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ff453a;
+      box-shadow: 0 0 8px rgba(255, 69, 58, 0.75);
+      animation: recBlink 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.32; }
+    }
+    #rec-timer {
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+    #btn-rec-stop {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 18px;
+      font-size: 12.5px;
+    }
+
+    .video-preview-box {
+      width: 100%;
+      max-height: 54dvh;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #060914;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .video-preview-box video {
+      width: 100%;
+      max-height: 54dvh;
+      display: block;
+      object-fit: contain;
+      background: #040712;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #boot-splash, .boot-star, #first-hint, #wish-banner, #rec-pill, .rec-dot {
+        animation: none !important;
+        transition: opacity 160ms ease !important;
+      }
+    }
+  </style>
 </head>
 <body>
+  <!-- 轻量首帧启动层 -->
+  <div id="boot-splash" aria-hidden="true">
+    <svg class="boot-star" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M24 5l4.9 12.1L42 18.4l-10 8.6 3.1 12.9L24 33l-11.1 6.9L16 27 6 18.4l13.1-1.3z" />
+    </svg>
+    <div class="boot-text">正在点亮极光圣诞树</div>
+  </div>
   <canvas id="gl-canvas" aria-label="3D 极光粒子圣诞树画布"></canvas>
   <video id="webcam-video" playsinline webkit-playsinline muted autoplay></video>
 
@@ -882,6 +1239,9 @@
       <button id="btn-theme" class="apple-btn btn-tertiary theme-trigger" data-scale="std" type="button" aria-label="切换主题样式">
         <span id="theme-dot" class="theme-dot"></span>
         <span id="theme-label">极光银霜</span>
+        <svg class="theme-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 10l5 5 5-5" />
+        </svg>
       </button>
     </div>
 
@@ -914,10 +1274,29 @@
   <!-- 轻提示 -->
   <div id="toast" class="glass-surface" role="status" aria-live="polite"></div>
 
+  <!-- 愿望星河浮现条 -->
+  <div id="wish-banner" class="glass-surface" role="status" aria-live="polite"></div>
+
+  <!-- 8 秒短片录制中状态胶囊 -->
+  <div id="rec-pill" class="glass-surface" role="status" aria-live="polite">
+    <span class="rec-dot" aria-hidden="true"></span>
+    <span id="rec-timer">录制中 00s / 08s</span>
+    <button id="btn-rec-stop" class="apple-btn btn-secondary" data-scale="std" type="button">停止</button>
+  </div>
+
+  <!-- 首访轻引导（滑动一次自动消失） -->
+  <div id="first-hint" class="glass-surface" aria-hidden="true">滑动旋转星空 · 点树顶星许愿</div>
+
   <!-- 左下角祝福语（点击直接编辑） -->
   <div class="greeting-box">
     <button id="greeting-box" class="apple-btn greeting-btn" data-scale="card" type="button" aria-label="编辑圣诞祝福语">
-      <span id="greeting-title" class="greeting-title">Merry Christmas</span>
+      <span class="greeting-title-row">
+        <span id="greeting-title" class="greeting-title">Merry Christmas</span>
+        <svg class="greeting-edit-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+      </span>
       <span id="greeting-sub" class="greeting-sub">上传照片挂彩带 · 绽放3D星芒相册</span>
     </button>
   </div>
@@ -966,7 +1345,8 @@
   <!-- iOS Action Sheet -->
   <section id="action-sheet" class="action-sheet" role="dialog" aria-modal="true" aria-label="更多操作">
     <div class="sheet-group">
-      <div class="sheet-title">相册与背景音乐</div>
+      <div class="sheet-title">相册、许愿与背景音乐</div>
+      <div class="sheet-subnote">素材仅保存在本机浏览器，刷新自动保留，绝不上传服务器</div>
       <label id="act-media" class="apple-btn btn-secondary sheet-btn file-trigger" data-scale="std">
         <span>上传照片或短视频</span>
         <input id="file-media" type="file" accept="image/*,video/*" multiple />
@@ -975,6 +1355,7 @@
         <span>更换背景音乐</span>
         <input id="file-audio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" />
       </label>
+      <button id="act-wish" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">树顶许愿星</button>
       <button id="act-guide" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">手势教程</button>
       <button id="act-reset" class="apple-btn btn-destructive sheet-btn" data-scale="std" type="button">清空已挂照片</button>
     </div>
@@ -1019,6 +1400,16 @@
             <label class="field-label" for="input-g-sub">副标题</label>
             <input id="input-g-sub" class="apple-input" type="text" maxlength="36" value="上传照片挂彩带 · 绽放3D星芒相册" />
           </div>
+          <div class="apple-toggle-row">
+            <div class="apple-toggle-meta">
+              <span class="apple-toggle-title">允许祝福语随分享链接传播</span>
+              <span class="apple-toggle-sub">开启后好友打开链接将看到你的配色与祝福语，照片仍仅留本机</span>
+            </div>
+            <label class="ios-switch" aria-label="允许祝福语随分享链接传播">
+              <input id="toggle-share-blessing" type="checkbox" />
+              <span class="ios-switch-track"></span>
+            </label>
+          </div>
         </div>
       </div>
       <div class="modal-actions">
@@ -1028,7 +1419,7 @@
     </div>
   </section>
 
-  <!-- 手势教程弹窗 -->
+  <!-- 手势教程弹窗（纯线性苹果风图标 + 本地隐私承诺） -->
   <section id="guide-modal" class="center-modal" role="dialog" aria-modal="true" aria-label="手势教程">
     <div class="modal-card">
       <div class="modal-body-pad">
@@ -1036,46 +1427,122 @@
         <p class="guide-sub">点击底部「手势」开启前置镜头后，将单手置于画面中即可隔空控制</p>
         <div class="guide-list">
           <div class="guide-item">
-            <div class="guide-icon" aria-hidden="true">🖐️</div>
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="2.2" />
+                <path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M18.4 5.6l-2.5 2.5M8.1 15.9l-2.5 2.5" />
+              </svg>
+            </div>
             <div class="guide-info">
               <span class="guide-name">五指张开</span>
-              <span class="guide-desc">树身绽放为 18 束 3D 放射星芒，照片失重环绕星核旋转</span>
+              <span class="guide-desc">树身绽放为 3D 放射星芒，照片失重环绕星核旋转</span>
             </div>
           </div>
           <div class="guide-item">
-            <div class="guide-icon" aria-hidden="true">✊</div>
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 4l6 14H6L12 4z" />
+                <path d="M12 18v3" />
+              </svg>
+            </div>
             <div class="guide-info">
               <span class="guide-name">握紧拳头</span>
               <span class="guide-desc">丝滑收束满天光束与星尘，重新凝聚成极光圣诞树</span>
             </div>
           </div>
           <div class="guide-item">
-            <div class="guide-icon" aria-hidden="true">👋</div>
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12h16" />
+                <path d="M8 8l-4 4 4 4" />
+                <path d="M16 8l4 4-4 4" />
+              </svg>
+            </div>
             <div class="guide-info">
               <span class="guide-name">左右移掌</span>
               <span class="guide-desc">整体 360° 丝滑旋转整片 3D 星海与照片合集</span>
             </div>
           </div>
           <div class="guide-item">
-            <div class="guide-icon" aria-hidden="true">🤏</div>
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="3" />
+                <path d="M9 15l2.5-3 2 2.5L16 11l3 4" />
+              </svg>
+            </div>
             <div class="guide-info">
               <span class="guide-name">拇指食指捏合</span>
-              <span class="guide-desc">抓取当前转到最前方的照片或视频放大，松手自动收起</span>
+              <span class="guide-desc">抓取当前最前方的照片或视频放大，松手自动收起</span>
             </div>
           </div>
           <div class="guide-item">
-            <div class="guide-icon" aria-hidden="true">✌️</div>
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l2 5.2L19.2 10 14 12l-2 5.2L10 12l-5.2-2L10 8.2 12 3z" />
+              </svg>
+            </div>
             <div class="guide-info">
               <span class="guide-name">比耶（V 字）</span>
               <span class="guide-desc">召唤漫天许愿流星雨划过极光夜空</span>
             </div>
           </div>
         </div>
-        <p class="guide-tip">不开摄像头也能完整体验：单指滑动整体转动整片星空、双指缩放、点底部「星河」绽放 3D 光束相册、轻点照片放大查看</p>
+        <p class="guide-tip">不开摄像头也能完整体验：单指滑动旋转、双指缩放、点树顶星许愿、轻点照片放大查看</p>
+        <p class="privacy-note">隐私说明：摄像头画面与上传照片仅在本机浏览器本地处理，绝不上传至任何服务器；访问统计仅记录匿名页面访问。</p>
       </div>
       <div class="modal-actions">
         <button id="btn-guide-close" class="apple-btn btn-secondary" data-scale="std" type="button">知道了</button>
         <button id="btn-guide-start" class="apple-btn btn-primary" data-scale="std" type="button">开启手势</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 清空照片二次确认弹窗（严守苹果规范：红色操作绝非默认主按钮） -->
+  <section id="confirm-reset-modal" class="center-modal" role="dialog" aria-modal="true" aria-label="确认清空照片">
+    <div class="modal-card">
+      <div class="modal-body-pad">
+        <h2 class="modal-heading">清空全部已挂照片</h2>
+        <p class="guide-sub" style="margin-bottom:0">清空后会同时移除本机缓存的照片与短视频，且无法恢复。祝福语和许愿记录会继续保留。</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-reset-cancel" class="apple-btn btn-secondary" data-scale="std" type="button">取消</button>
+        <button id="btn-reset-confirm" class="apple-btn btn-destructive" data-scale="std" type="button">确认清空</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 许愿星 & 平安夜彩蛋弹窗 -->
+  <section id="wish-modal" class="center-modal" role="dialog" aria-modal="true" aria-label="树顶许愿星">
+    <div class="modal-card">
+      <div class="modal-body-pad">
+        <span id="wish-countdown" class="wish-countdown-pill">正在计算圣诞倒计时</span>
+        <h2 class="modal-heading">向树顶星许愿</h2>
+        <p class="guide-sub" style="margin-bottom:10px">写下这个冬天的心愿，放飞后将化作一颗流星划过极光夜空，并保存在你的专属星愿中。</p>
+        <input id="input-wish" class="apple-input" type="text" maxlength="36" placeholder="例如：愿新的一年平安顺遂，万事胜意" aria-label="许愿内容" />
+        <div id="wish-list" class="wish-list"></div>
+        <button id="btn-eve-preview" class="apple-btn btn-secondary wish-sub-btn" data-scale="std" type="button">预览平安夜零点流星彩蛋</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-wish-close" class="apple-btn btn-secondary" data-scale="std" type="button">关闭</button>
+        <button id="btn-wish-send" class="apple-btn btn-primary" data-scale="std" type="button">放飞愿望</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 秒动态短片预览与保存弹窗 -->
+  <section id="video-modal" class="center-modal" role="dialog" aria-modal="true" aria-label="星河动态短片">
+    <div class="share-modal-card">
+      <div class="share-head">
+        <h2 class="share-title">星河动态短片</h2>
+        <span id="video-format-badge" class="share-mode-badge">8 秒动态</span>
+      </div>
+      <div class="video-preview-box">
+        <video id="recorded-video-el" controls playsinline webkit-playsinline loop autoplay></video>
+      </div>
+      <p class="share-hint">完整记录聚树、绽放旋转星河与流星瞬间，可直接保存到相册发抖音或朋友圈</p>
+      <div class="modal-actions">
+        <button id="btn-vid-close" class="apple-btn btn-secondary" data-scale="std" type="button">关闭</button>
+        <button id="btn-vid-save" class="apple-btn btn-primary" data-scale="std" type="button">保存短片</button>
       </div>
     </div>
   </section>
@@ -1286,6 +1753,217 @@
       const polaroidModal = document.getElementById('polaroid-modal');
       const greetingModal = document.getElementById('greeting-modal');
       const guideModal = document.getElementById('guide-modal');
+      const confirmResetModal = document.getElementById('confirm-reset-modal');
+      const wishModal = document.getElementById('wish-modal');
+      const videoModal = document.getElementById('video-modal');
+      const bootSplash = document.getElementById('boot-splash');
+      const firstHintEl = document.getElementById('first-hint');
+      const wishBannerEl = document.getElementById('wish-banner');
+
+      /* ===== 本地持久化（localStorage + IndexedDB）与 URL Hash 祝福语编解码 ===== */
+      const PREFS_KEY = 'xmas_2026_prefs_v1';
+      const IDB_NAME = 'XmasTree2026DB';
+      const IDB_STORE = 'media';
+      let shareBlessingInUrl = false;
+      let wishList = [];
+      let hashImportedSession = false;
+      let wishBannerTimer = null;
+      let audioStreamDest = null;
+      let customAudioNode = null;
+      let pageHidden = false;
+      let firstFrameDrawn = false;
+      let mobileDprCap = isMobile ? 3 : 2;
+
+      function dismissBootSplash() {
+        if (!bootSplash || bootSplash.classList.contains('done')) return;
+        bootSplash.classList.add('done');
+        setTimeout(() => {
+          if (bootSplash && bootSplash.parentNode) bootSplash.style.display = 'none';
+        }, 460);
+      }
+
+      function dismissFirstHint() {
+        if (!firstHintEl) return;
+        firstHintEl.classList.remove('show');
+        try { localStorage.setItem('xmas_2026_hint_seen', '1'); } catch (_) {}
+      }
+
+      function b64uEncode(str) {
+        const bytes = typeof TextEncoder !== 'undefined'
+          ? new TextEncoder().encode(str)
+          : Uint8Array.from(unescape(encodeURIComponent(str)), (c) => c.charCodeAt(0));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      }
+
+      function b64uDecode(b64u) {
+        const pad = b64u.length % 4 ? '='.repeat(4 - (b64u.length % 4)) : '';
+        const bin = atob(b64u.replace(/-/g, '+').replace(/_/g, '/') + pad);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return typeof TextDecoder !== 'undefined'
+          ? new TextDecoder().decode(bytes)
+          : decodeURIComponent(escape(bin));
+      }
+
+      function savePrefsLocal() {
+        try {
+          const payload = {
+            themeIdx,
+            greetingTitle: (document.getElementById('greeting-title') && document.getElementById('greeting-title').textContent) || 'Merry Christmas',
+            greetingSub: (document.getElementById('greeting-sub') && document.getElementById('greeting-sub').textContent) || '上传照片挂彩带 · 绽放3D星芒相册',
+            shareBlessingInUrl,
+            wishes: wishList.slice(0, 8)
+          };
+          localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function loadPrefsLocal() {
+        try {
+          const raw = localStorage.getItem(PREFS_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (typeof p.themeIdx === 'number' && p.themeIdx >= 0 && p.themeIdx < THEMES.length) {
+            themeIdx = p.themeIdx;
+          }
+          if (typeof p.greetingTitle === 'string' && p.greetingTitle.trim()) {
+            document.getElementById('greeting-title').textContent = p.greetingTitle.slice(0, 28);
+          }
+          if (typeof p.greetingSub === 'string' && p.greetingSub.trim()) {
+            document.getElementById('greeting-sub').textContent = p.greetingSub.slice(0, 36);
+          }
+          if (typeof p.shareBlessingInUrl === 'boolean') {
+            shareBlessingInUrl = p.shareBlessingInUrl;
+          }
+          if (Array.isArray(p.wishes)) {
+            wishList = p.wishes.filter((w) => w && typeof w.text === 'string' && w.text.trim()).slice(0, 8);
+          }
+        } catch (_) {}
+      }
+
+      function applySharedHashIfAny() {
+        try {
+          const h = window.location.hash || '';
+          if (!h.startsWith('#v1=') || h.length > 900) return;
+          const data = JSON.parse(b64uDecode(h.slice(4)));
+          if (!data || typeof data !== 'object') return;
+          hashImportedSession = true;
+          if (typeof data.th === 'number' && data.th >= 0 && data.th < THEMES.length) {
+            themeIdx = data.th;
+          }
+          if (typeof data.t === 'string' && data.t.trim()) {
+            document.getElementById('greeting-title').textContent = data.t.trim().slice(0, 28);
+          }
+          if (typeof data.s === 'string' && data.s.trim()) {
+            document.getElementById('greeting-sub').textContent = data.s.trim().slice(0, 36);
+          }
+          if (typeof data.w === 'string' && data.w.trim()) {
+            setTimeout(() => showWishBanner('好友寄来的星愿：' + data.w.trim().slice(0, 36)), 900);
+          } else {
+            setTimeout(() => showToast('已打开好友送你的圣诞祝福'), 850);
+          }
+        } catch (_) {}
+      }
+
+      let idbPromise = null;
+      function openMediaDB() {
+        if (!window.indexedDB) return Promise.resolve(null);
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+        return idbPromise;
+      }
+
+      function idbPutMedia(rec) {
+        return openMediaDB().then((db) => {
+          if (!db) return;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).put(rec);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = (ev) => {
+                if (ev && ev.target && ev.target.error && ev.target.error.name === 'QuotaExceededError') {
+                  showToast('本机存储空间已满，本次可正常浏览但刷新后不会保留');
+                }
+                resolve(false);
+              };
+            } catch (_) { resolve(false); }
+          });
+        });
+      }
+
+      function idbDeleteMedia(id) {
+        if (!id) return Promise.resolve();
+        return openMediaDB().then((db) => {
+          if (!db) return;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).delete(id);
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => resolve();
+            } catch (_) { resolve(); }
+          });
+        });
+      }
+
+      function idbClearMedia() {
+        return openMediaDB().then((db) => {
+          if (!db) return;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).clear();
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => resolve();
+            } catch (_) { resolve(); }
+          });
+        });
+      }
+
+      function idbGetAllMedia() {
+        return openMediaDB().then((db) => {
+          if (!db) return [];
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readonly');
+              const req = tx.objectStore(IDB_STORE).getAll();
+              req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+              req.onerror = () => resolve([]);
+            } catch (_) { resolve([]); }
+          });
+        });
+      }
+
+      function showWishBanner(text) {
+        if (!wishBannerEl) return;
+        wishBannerEl.textContent = text;
+        wishBannerEl.classList.add('show');
+        clearTimeout(wishBannerTimer);
+        wishBannerTimer = setTimeout(() => wishBannerEl.classList.remove('show'), 4600);
+      }
+
+      loadPrefsLocal();
+      applySharedHashIfAny();
+      Object.keys(THEMES[themeIdx]).forEach((k) => {
+        if (Array.isArray(THEMES[themeIdx][k])) curTheme[k] = THEMES[themeIdx][k].slice();
+      });
       let toastTimer = null;
 
       function showToast(msg) {
@@ -1518,6 +2196,13 @@
         actionSheet.classList.remove('open');
         greetingModal.classList.remove('open');
         guideModal.classList.remove('open');
+        if (confirmResetModal) confirmResetModal.classList.remove('open');
+        if (wishModal) wishModal.classList.remove('open');
+        if (videoModal) {
+          videoModal.classList.remove('open');
+          const rv = document.getElementById('recorded-video-el');
+          if (rv) rv.pause();
+        }
       }
 
       function closeAllModals() {
@@ -1544,9 +2229,86 @@
         closeAllModals();
         document.getElementById('input-g-title').value = document.getElementById('greeting-title').textContent;
         document.getElementById('input-g-sub').value = document.getElementById('greeting-sub').textContent;
+        const sw = document.getElementById('toggle-share-blessing');
+        if (sw) sw.checked = !!shareBlessingInUrl;
         backdrop.classList.add('open');
         greetingModal.classList.add('open');
       }
+
+      function openConfirmResetModal() {
+        closeAllModals();
+        backdrop.classList.add('open');
+        if (confirmResetModal) confirmResetModal.classList.add('open');
+      }
+
+      function computeChristmasCountdownText() {
+        const now = new Date();
+        const m = now.getMonth(), d = now.getDate();
+        if (m === 11 && d === 24) return '平安夜快乐 · 零点星河彩蛋已点亮';
+        if (m === 11 && d === 25) return '圣诞快乐 · 愿星光照亮你的每一步';
+        const year = (m === 11 && d > 25) ? now.getFullYear() + 1 : now.getFullYear();
+        const eve = new Date(year, 11, 24, 0, 0, 0);
+        const days = Math.max(1, Math.ceil((eve.getTime() - now.getTime()) / 86400000));
+        return '距离平安夜还有 ' + days + ' 天';
+      }
+
+      function renderWishChips() {
+        const box = document.getElementById('wish-list');
+        if (!box) return;
+        box.innerHTML = '';
+        wishList.forEach((w, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'wish-chip';
+          const sp = document.createElement('span');
+          sp.textContent = w.text;
+          const del = document.createElement('button');
+          del.className = 'wish-chip-del';
+          del.type = 'button';
+          del.setAttribute('aria-label', '删除这条愿望');
+          del.textContent = '×';
+          del.addEventListener('click', () => {
+            wishList.splice(idx, 1);
+            savePrefsLocal();
+            renderWishChips();
+          });
+          chip.appendChild(sp);
+          chip.appendChild(del);
+          box.appendChild(chip);
+        });
+      }
+
+      function openWishModal() {
+        closeAllModals();
+        const cd = document.getElementById('wish-countdown');
+        if (cd) cd.textContent = computeChristmasCountdownText();
+        const inp = document.getElementById('input-wish');
+        if (inp) inp.value = '';
+        renderWishChips();
+        backdrop.classList.add('open');
+        if (wishModal) wishModal.classList.add('open');
+      }
+
+      function triggerChristmasEveEgg(isPreview) {
+        closeAllModals();
+        burstFlash = 1.0;
+        spawnStarburstSparks();
+        triggerMeteorShower(16);
+        showWishBanner(isPreview ? '平安夜零点彩蛋 · 满天星愿正在为你点亮' : '平安夜快乐 · 愿你所有心愿都随星河成真');
+      }
+
+      // 平安夜 / 圣诞节当日自动触发一次零点彩蛋
+      (function checkFestiveAutoEgg() {
+        const now = new Date();
+        if (now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25)) {
+          const key = 'xmas_eve_egg_' + now.getFullYear() + '_' + now.getDate();
+          try {
+            if (!localStorage.getItem(key)) {
+              localStorage.setItem(key, '1');
+              setTimeout(() => triggerChristmasEveEgg(false), 1800);
+            }
+          } catch (_) {}
+        }
+      })();
 
       function openGuideModal() {
         closeAllModals();
@@ -1678,12 +2440,19 @@
           wet.gain.value = 0.28;
 
           masterGain.connect(audioCtx.destination);
+          if (typeof audioCtx.createMediaStreamDestination === 'function') {
+            try {
+              audioStreamDest = audioCtx.createMediaStreamDestination();
+              masterGain.connect(audioStreamDest);
+            } catch (_) { audioStreamDest = null; }
+          }
           masterGain.connect(delayA);
           delayA.connect(lp);
           lp.connect(fbA);
           fbA.connect(delayA);
           lp.connect(wet);
           wet.connect(audioCtx.destination);
+          if (audioStreamDest) wet.connect(audioStreamDest);
         }
         return true;
       }
@@ -2498,7 +3267,7 @@
       }
 
       function resizeCanvas(resetDist) {
-        dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 3 : 2);
+        dpr = Math.min(window.devicePixelRatio || 1, isMobile ? mobileDprCap : 2);
         viewW = window.innerWidth;
         viewH = window.innerHeight;
         canvas.width = Math.max(1, Math.floor(viewW * dpr));
@@ -2532,6 +3301,7 @@
         });
         memoryItems.length = 0;
         hiddenPolaroidIdx = -1;
+        idbClearMedia();
       }
 
       function createAntiAliasedPOTCanvas(img, targetSize) {
@@ -2566,6 +3336,112 @@
         return out;
       }
 
+      function mountMediaBlob(blob, title, kind, persistId, shouldPersist) {
+        const url = URL.createObjectURL(blob);
+        const cleanTitle = (title || '').replace(/\.[^.]+$/, '').slice(0, 14) || '专属回忆';
+        const itemId = persistId || ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+
+        const commitItem = (potCanvas, rawEl, finalKind) => {
+          let slot;
+          if (memoryItems.length >= MAX_PHOTOS) {
+            slot = memoryItems.shift();
+            if (slot.id) idbDeleteMedia(slot.id);
+            if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl);
+            if (slot.rawEl && slot.rawEl.tagName === 'VIDEO') slot.rawEl.pause();
+            slot.id = itemId;
+            slot.sourceEl = potCanvas;
+            slot.rawEl = rawEl;
+            slot.kind = finalKind;
+            slot.objectUrl = url;
+            slot.title = cleanTitle;
+            slot.lastVidSync = 0;
+          } else {
+            const tex = gl ? gl.createTexture() : null;
+            slot = {
+              id: itemId,
+              index: memoryItems.length,
+              title: cleanTitle,
+              kind: finalKind,
+              sourceEl: potCanvas,
+              rawEl,
+              objectUrl: url,
+              glTex: tex,
+              treePos: [0, 0, 0],
+              burstPos: [0, 0, 0],
+              pos: [0, 0, 0],
+              tiltZ: 0,
+              lastVidSync: 0,
+              phase: Math.random() * Math.PI * 2
+            };
+          }
+          if (gl && slot.glTex) uploadMipmappedPOTTexture(slot.glTex, potCanvas);
+          memoryItems.push(slot);
+          layoutPhotos();
+
+          if (shouldPersist) {
+            if (finalKind === 'image') {
+              try {
+                potCanvas.toBlob((jpgBlob) => {
+                  if (jpgBlob) idbPutMedia({ id: itemId, title: cleanTitle, kind: 'image', blob: jpgBlob, createdAt: Date.now() });
+                }, 'image/jpeg', 0.85);
+              } catch (_) {}
+            } else if (finalKind === 'video') {
+              if (blob.size <= 18 * 1024 * 1024) {
+                idbPutMedia({ id: itemId, title: cleanTitle, kind: 'video', blob, createdAt: Date.now() });
+              } else {
+                showToast('视频大于 18MB，本次可正常播放但刷新后需重新上传');
+              }
+            }
+          }
+        };
+
+        if (kind === 'video') {
+          const vid = document.createElement('video');
+          vid.src = url;
+          vid.loop = true;
+          vid.muted = true;
+          vid.preload = 'auto';
+          vid.playsInline = true;
+          vid.setAttribute('playsinline', '');
+          vid.setAttribute('webkit-playsinline', '');
+          const vCanvas = document.createElement('canvas');
+          vCanvas.width = 256;
+          vCanvas.height = 256;
+          const vCtx = vCanvas.getContext('2d');
+          vCtx.imageSmoothingEnabled = true;
+          vCtx.imageSmoothingQuality = 'high';
+
+          let readyDone = false;
+          const onVideoReady = () => {
+            if (readyDone) return;
+            readyDone = true;
+            vid.play().catch(() => {});
+            const vw = vid.videoWidth || 256, vh = vid.videoHeight || 256;
+            const side = Math.min(vw, vh);
+            vCtx.drawImage(vid, (vw - side) * 0.5, (vh - side) * 0.5, side, side, 0, 0, 256, 256);
+            commitItem(vCanvas, vid, 'video');
+          };
+          vid.addEventListener('loadeddata', onVideoReady, { once: true });
+          vid.addEventListener('canplay', onVideoReady, { once: true });
+          vid.addEventListener('error', () => {
+            URL.revokeObjectURL(url);
+            if (shouldPersist) showToast('视频格式暂不支持，请换用 MP4 视频');
+          }, { once: true });
+          vid.load();
+        } else {
+          const img = new Image();
+          img.onload = () => {
+            const pot1024 = createAntiAliasedPOTCanvas(img, 1024);
+            commitItem(pot1024, img, 'image');
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            if (shouldPersist) showToast('图片解析失败，请换用 JPG 或 PNG 照片');
+          };
+          img.src = url;
+        }
+      }
+
       function addCustomFiles(fileList) {
         const files = Array.from(fileList || []);
         if (!files.length) return;
@@ -2578,97 +3454,27 @@
           const isVid = mime.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp|mkv)$/.test(nameLower);
           const isImg = mime.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/.test(nameLower);
           if (!isVid && !isImg) { skipped++; return; }
-
-          const url = URL.createObjectURL(file);
-          const cleanTitle = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 14) || '专属回忆';
-
-          const commitItem = (potCanvas, rawEl, kind) => {
-            let slot;
-            if (memoryItems.length >= MAX_PHOTOS) {
-              slot = memoryItems.shift();
-              if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl);
-              if (slot.rawEl && slot.rawEl.tagName === 'VIDEO') slot.rawEl.pause();
-              slot.sourceEl = potCanvas;
-              slot.rawEl = rawEl;
-              slot.kind = kind;
-              slot.objectUrl = url;
-              slot.title = cleanTitle;
-            } else {
-              const tex = gl ? gl.createTexture() : null;
-              slot = {
-                index: memoryItems.length,
-                title: cleanTitle,
-                kind,
-                sourceEl: potCanvas,
-                rawEl,
-                objectUrl: url,
-                glTex: tex,
-                treePos: [0, 0, 0],
-                burstPos: [0, 0, 0],
-                pos: [0, 0, 0],
-                tiltZ: 0,
-                phase: Math.random() * Math.PI * 2
-              };
-            }
-            if (gl && slot.glTex) uploadMipmappedPOTTexture(slot.glTex, potCanvas);
-            memoryItems.push(slot);
-            layoutPhotos();
-          };
-
-          if (isVid) {
-            const vid = document.createElement('video');
-            vid.src = url;
-            vid.loop = true;
-            vid.muted = true;
-            vid.preload = 'auto';
-            vid.playsInline = true;
-            vid.setAttribute('playsinline', '');
-            vid.setAttribute('webkit-playsinline', '');
-            const vCanvas = document.createElement('canvas');
-            vCanvas.width = 256;
-            vCanvas.height = 256;
-            const vCtx = vCanvas.getContext('2d');
-            vCtx.imageSmoothingEnabled = true;
-            vCtx.imageSmoothingQuality = 'high';
-
-            let readyDone = false;
-            const onVideoReady = () => {
-              if (readyDone) return;
-              readyDone = true;
-              vid.play().catch(() => {});
-              const vw = vid.videoWidth || 256, vh = vid.videoHeight || 256;
-              const side = Math.min(vw, vh);
-              vCtx.drawImage(vid, (vw - side) * 0.5, (vh - side) * 0.5, side, side, 0, 0, 256, 256);
-              commitItem(vCanvas, vid, 'video');
-            };
-            vid.addEventListener('loadeddata', onVideoReady, { once: true });
-            vid.addEventListener('canplay', onVideoReady, { once: true });
-            vid.addEventListener('error', () => {
-              URL.revokeObjectURL(url);
-              showToast('视频格式暂不支持，请换用 MP4 视频');
-            }, { once: true });
-            vid.load();
-            added++;
-          } else {
-            const img = new Image();
-            img.onload = () => {
-              const pot1024 = createAntiAliasedPOTCanvas(img, 1024);
-              commitItem(pot1024, img, 'image');
-            };
-            img.onerror = () => {
-              URL.revokeObjectURL(url);
-              showToast('图片解析失败，请换用 JPG 或 PNG 照片');
-            };
-            img.src = url;
-            added++;
-          }
+          mountMediaBlob(file, file.name || '专属回忆', isVid ? 'video' : 'image', null, true);
+          added++;
         });
 
         if (added > 0) {
-          showToast('已将 ' + added + ' 份回忆挂上，点「星河」或张掌绽放 3D 光束相册');
+          showToast('已将 ' + added + ' 份回忆挂上并自动保存，点「星河」绽放 3D 光束相册');
         } else if (skipped > 0) {
           showToast('未识别为照片或视频，请重新选择');
         }
+      }
+
+      function restorePersistedMedia() {
+        idbGetAllMedia().then((recs) => {
+          if (!recs || !recs.length) return;
+          recs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          recs.slice(-MAX_PHOTOS).forEach((rec) => {
+            if (rec && rec.blob) {
+              mountMediaBlob(rec.blob, rec.title, rec.kind === 'video' ? 'video' : 'image', rec.id, false);
+            }
+          });
+        }).catch(() => {});
       }
 
       /* 流星与绽放火花 */
@@ -2717,6 +3523,7 @@
       bindAppleButton(document.getElementById('btn-theme'), () => {
         themeIdx = (themeIdx + 1) % THEMES.length;
         applyThemeUI();
+        savePrefsLocal();
         showToast('已切换样式：' + THEMES[themeIdx].name);
       });
       bindAppleButton(document.getElementById('btn-meteor'), () => triggerMeteorShower(8));
@@ -2724,6 +3531,7 @@
       bindAppleButton(document.getElementById('btn-zen-exit'), () => document.body.classList.remove('zen-mode'));
       bindAppleButton(document.getElementById('greeting-box'), openGreetingEditor);
       bindAppleButton(document.getElementById('btn-morph'), () => {
+        dismissFirstHint();
         setTargetMorph(targetMorph > 0.5 ? 0 : 1);
       });
       bindAppleButton(document.getElementById('btn-music'), toggleMusic);
@@ -2734,17 +3542,49 @@
 
       bindAppleButton(document.getElementById('act-media'), () => {});
       bindAppleButton(document.getElementById('act-bgm'), () => {});
+      bindAppleButton(document.getElementById('act-wish'), openWishModal);
       bindAppleButton(document.getElementById('act-guide'), openGuideModal);
       bindAppleButton(document.getElementById('act-reset'), () => {
-        closeAllModals();
         if (!memoryItems.length) {
+          closeAllModals();
           showToast('当前尚未挂入照片');
           return;
         }
-        clearUploadedPolaroids();
-        showToast('已清空已挂照片');
+        openConfirmResetModal();
       });
       bindAppleButton(document.getElementById('act-cancel'), closeAllModals);
+      bindAppleButton(document.getElementById('btn-reset-cancel'), closeAllModals);
+      bindAppleButton(document.getElementById('btn-reset-confirm'), () => {
+        closeAllModals();
+        clearUploadedPolaroids();
+        showToast('已清空本机保存的照片与视频');
+      });
+      bindAppleButton(document.getElementById('btn-wish-close'), closeAllModals);
+      bindAppleButton(document.getElementById('btn-eve-preview'), () => triggerChristmasEveEgg(true));
+      bindAppleButton(document.getElementById('btn-wish-send'), () => {
+        const inp = document.getElementById('input-wish');
+        const txt = (inp && inp.value || '').trim().slice(0, 36);
+        if (!txt) {
+          showToast('先写下一句心愿再放飞吧');
+          if (inp) inp.focus();
+          return;
+        }
+        wishList.unshift({ text: txt, ts: Date.now() });
+        if (wishList.length > 8) wishList.length = 8;
+        savePrefsLocal();
+        closeAllModals();
+        burstFlash = 0.85;
+        spawnStarburstSparks();
+        triggerMeteorShower(5);
+        showWishBanner('愿望已寄往星河：' + txt);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (polaroidOpen) closePolaroid(false);
+          else closeAllModals();
+        }
+      });
 
       fileMediaInput.addEventListener('change', (e) => {
         const picked = Array.from(e.target.files || []);
@@ -2766,10 +3606,14 @@
       bindAppleButton(document.getElementById('btn-g-save'), () => {
         const t = document.getElementById('input-g-title').value.trim() || 'Merry Christmas';
         const s = document.getElementById('input-g-sub').value.trim() || '上传照片挂彩带 · 绽放3D星芒相册';
+        const sw = document.getElementById('toggle-share-blessing');
+        if (sw) shareBlessingInUrl = !!sw.checked;
         document.getElementById('greeting-title').textContent = t;
         document.getElementById('greeting-sub').textContent = s;
+        hashImportedSession = false;
+        savePrefsLocal();
         closeAllModals();
-        showToast('祝福语已更新');
+        showToast('祝福语已保存');
       });
       bindAppleButton(document.getElementById('btn-guide-close'), closeAllModals);
       bindAppleButton(document.getElementById('btn-guide-start'), () => {
@@ -2836,33 +3680,75 @@
         btn.classList.add('btn-secondary');
       }
 
-      async function loadMediaPipeVision() {
-        const sources = [
-          {
-            esm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm',
-            wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-          },
-          {
-            esm: 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
-            wasm: 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm'
-          }
+      async function fetchModelBufferWithProgress(onPct) {
+        const modelUrls = [
+          './mediapipe/hand_landmarker.task',
+          'https://cdn.jsdelivr.net/gh/gaoliangmi0612/Christmas-Tree@main/mediapipe/hand_landmarker.task',
+          'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
         ];
-        const dynImport = new Function('u', 'return import(u)');
-        for (let i = 0; i < sources.length; i++) {
+        for (let i = 0; i < modelUrls.length; i++) {
           try {
-            const vision = await dynImport(sources[i].esm);
-            const fileset = await vision.FilesetResolver.forVisionTasks(sources[i].wasm);
-            return await vision.HandLandmarker.createFromOptions(fileset, {
-              baseOptions: {
-                modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-                delegate: 'GPU'
-              },
-              runningMode: 'VIDEO',
-              numHands: 1
-            });
+            const resp = await fetch(modelUrls[i], { mode: 'cors' });
+            if (!resp.ok) continue;
+            const total = parseInt(resp.headers.get('content-length') || '0', 10) || 7820000;
+            if (resp.body && typeof resp.body.getReader === 'function') {
+              const reader = resp.body.getReader();
+              const chunks = [];
+              let received = 0;
+              while (true) {
+                const step = await reader.read();
+                if (step.done) break;
+                chunks.push(step.value);
+                received += step.value.length;
+                if (onPct) onPct(Math.min(99, Math.round((received / total) * 100)));
+              }
+              const merged = new Uint8Array(received);
+              let off = 0;
+              for (let k = 0; k < chunks.length; k++) {
+                merged.set(chunks[k], off);
+                off += chunks[k].length;
+              }
+              if (merged.byteLength > 100000) return merged;
+            } else {
+              const buf = new Uint8Array(await resp.arrayBuffer());
+              if (buf.byteLength > 100000) return buf;
+            }
           } catch (_) {}
         }
-        throw new Error('MediaPipe unavailable');
+        throw new Error('MODEL_FETCH_FAILED');
+      }
+
+      async function loadMediaPipeVision(onPct) {
+        const sources = [
+          { esm: './mediapipe/vision_bundle.mjs', wasm: './mediapipe/wasm' },
+          { esm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm', wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm' },
+          { esm: 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs', wasm: 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14/wasm' }
+        ];
+        const dynImport = new Function('u', 'return import(u)');
+        let vision = null, fileset = null;
+        for (let i = 0; i < sources.length; i++) {
+          try {
+            vision = await dynImport(sources[i].esm);
+            fileset = await vision.FilesetResolver.forVisionTasks(sources[i].wasm);
+            if (vision && fileset) break;
+          } catch (_) { vision = null; fileset = null; }
+        }
+        if (!vision || !fileset) throw new Error('WASM_LOAD_FAILED');
+
+        const modelBuf = await fetchModelBufferWithProgress(onPct);
+        try {
+          return await vision.HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetBuffer: modelBuf, delegate: 'GPU' },
+            runningMode: 'VIDEO',
+            numHands: 1
+          });
+        } catch (_) {
+          return await vision.HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetBuffer: modelBuf, delegate: 'CPU' },
+            runningMode: 'VIDEO',
+            numHands: 1
+          });
+        }
       }
 
       async function toggleGesture() {
@@ -2876,7 +3762,7 @@
           showToast('摄像头需在 HTTPS 网址打开，触屏可直接完整操作');
           return;
         }
-        setButtonLoading(btn, true, '启动中');
+        setButtonLoading(btn, true, '请求镜头');
         try {
           camStream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
@@ -2884,7 +3770,31 @@
           });
           webcamVideo.srcObject = camStream;
           await webcamVideo.play();
-          if (!handLandmarker) handLandmarker = await loadMediaPipeVision();
+        } catch (camErr) {
+          setButtonLoading(btn, false);
+          stopGesture();
+          const en = (camErr && camErr.name) || '';
+          if (en === 'NotAllowedError' || en === 'PermissionDeniedError') {
+            showToast('摄像头权限被拒绝，可在浏览器设置中允许后重试，触屏仍可完整操作');
+          } else if (en === 'NotFoundError' || en === 'DevicesNotFoundError') {
+            showToast('未检测到可用摄像头，可直接通过触屏体验全部功能');
+          } else if (en === 'NotReadableError' || en === 'TrackStartError') {
+            showToast('摄像头正被其他应用占用，请关闭后重试');
+          } else {
+            showToast('无法开启摄像头，可直接使用触屏操作');
+          }
+          return;
+        }
+
+        try {
+          if (!handLandmarker) {
+            const labelSpan = btn.querySelector('span:last-child');
+            if (labelSpan) labelSpan.textContent = '加载模型';
+            handLandmarker = await loadMediaPipeVision((pct) => {
+              const sp = btn.querySelector('span:last-child');
+              if (sp) sp.textContent = pct + '%';
+            });
+          }
 
           gestureActive = true;
           setButtonLoading(btn, false);
@@ -2893,12 +3803,12 @@
           btn.classList.remove('btn-secondary');
           btn.classList.add('btn-primary-accent');
           handHud.classList.add('visible');
-          handStatus.textContent = '请将手掌置于镜头前';
-          showToast('手势已就绪：张掌爆开星芒相册 · 握拳聚树 · 捏合抽照片');
+          handStatus.textContent = '仅本机识别 · 请伸出手掌';
+          showToast('手势已就绪（画面仅在本机识别）：张掌绽放 · 握拳聚树 · 捏合抽卡');
         } catch (_) {
           setButtonLoading(btn, false);
           stopGesture();
-          showToast('当前网络无法加载手势模型，可直接使用触屏操作');
+          showToast('手势模型下载失败（建议将模型放入仓库 mediapipe/ 目录），触屏仍可完整使用');
         }
       }
 
@@ -2967,10 +3877,65 @@
       /* =========================================================================
          9. WebGL 渲染管线（18 束分明 3D 光柱 + 大小分明散景粒子 + 全屏同步滑动）
          ========================================================================= */
+      function buildFullShareUrl(baseUrl) {
+        const cleanBase = (baseUrl || 'https://gaoliangmi0612.github.io/Christmas-Tree/').split('#')[0];
+        if (!shareBlessingInUrl) return cleanBase;
+        const tVal = (document.getElementById('greeting-title') && document.getElementById('greeting-title').textContent || '').trim().slice(0, 28);
+        const sVal = (document.getElementById('greeting-sub') && document.getElementById('greeting-sub').textContent || '').trim().slice(0, 36);
+        const payload = { th: themeIdx };
+        if (tVal && tVal !== 'Merry Christmas') payload.t = tVal;
+        if (sVal && sVal !== '上传照片挂彩带 · 绽放3D星芒相册') payload.s = sVal;
+        if (wishList.length && wishList[0].text) payload.w = wishList[0].text.slice(0, 36);
+        let full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
+        if (full.length > 400 && payload.w) {
+          payload.w = payload.w.slice(0, 18);
+          full = cleanBase + '#v1=' + b64uEncode(JSON.stringify(payload));
+        }
+        return full;
+      }
+
       if (!gl) {
-        showToast('当前环境未开启 WebGL，请在系统浏览器中打开');
+        canvas.classList.add('no-webgl');
+        dismissBootSplash();
+        restorePersistedMedia();
+        showToast('当前浏览器未开启 WebGL 3D，仍可编辑祝福语、许愿与生成分享链接');
+        window.__XMAS_BRIDGE__ = {
+          canvas,
+          hasWebGL: false,
+          getState: () => ({
+            targetMorph,
+            currentMorph,
+            themeIdx,
+            themeName: THEMES[themeIdx] ? THEMES[themeIdx].name : '极光银霜',
+            themeDot: THEMES[themeIdx] ? THEMES[themeIdx].dot : '#5cdcc0',
+            photoCount: memoryItems.length,
+            shareBlessingInUrl,
+            latestWish: wishList.length ? wishList[0].text : '',
+            greetingTitle: (document.getElementById('greeting-title') && document.getElementById('greeting-title').textContent) || 'Merry Christmas',
+            greetingSub: (document.getElementById('greeting-sub') && document.getElementById('greeting-sub').textContent) || ''
+          }),
+          setMorph: (v) => setTargetMorph(v),
+          setShareBlessing: (v) => { shareBlessingInUrl = !!v; savePrefsLocal(); },
+          buildShareUrl: (baseUrl) => buildFullShareUrl(baseUrl),
+          startMusicForRec: () => { if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
+          getAudioStream: () => (audioStreamDest ? audioStreamDest.stream : null),
+          triggerMeteors: (n) => triggerMeteorShower(n),
+          bindAppleButton,
+          setButtonLoading,
+          showToast,
+          closeAllModals
+        };
         return;
       }
+
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        showToast('3D 画面上下文暂时中断，正在尝试恢复');
+      });
+      canvas.addEventListener('webglcontextrestored', () => {
+        showToast('3D 场景已恢复，如显示异常可刷新页面');
+        resizeCanvas(false);
+      });
 
       let rngState = 20261206;
       function rand() {
@@ -4197,6 +5162,7 @@
 
         if (pointers.size === 1) {
           movedDist += Math.hypot(dx, dy);
+          if (movedDist > 16) dismissFirstHint();
           const dYaw = -dx * 0.0076;
           cam.tYaw += dYaw;
           swipeVelYaw = dYaw * 16.0; // 松手后保留柔和果味滑行惯性
@@ -4212,23 +5178,36 @@
       });
 
       function handleTapAt(clientX, clientY) {
-        if (!memoryItems.length) return;
+        dismissFirstHint();
         const rect = canvas.getBoundingClientRect();
         const x = clientX - rect.left;
         const y = clientY - rect.top;
 
-        let bestPol = null, bestPolDepth = 2.0;
-        for (let i = 0; i < memoryItems.length; i++) {
-          const it = memoryItems[i];
-          const proj = projectToScreen(it.pos[0], it.pos[1], it.pos[2], lastRootMVP, rect.width, rect.height);
-          if (!proj) continue;
-          const hitR = Math.max(30, (280 / Math.max(proj.w, 4)) * (0.56 + currentMorph * 0.80));
-          if (Math.hypot(x - proj.x, y - proj.y) <= hitR && proj.depth < bestPolDepth) {
-            bestPolDepth = proj.depth;
-            bestPol = it;
+        if (memoryItems.length) {
+          let bestPol = null, bestPolDepth = 2.0;
+          for (let i = 0; i < memoryItems.length; i++) {
+            const it = memoryItems[i];
+            const proj = projectToScreen(it.pos[0], it.pos[1], it.pos[2], lastRootMVP, rect.width, rect.height);
+            if (!proj) continue;
+            const hitR = Math.max(30, (280 / Math.max(proj.w, 4)) * (0.56 + currentMorph * 0.80));
+            if (Math.hypot(x - proj.x, y - proj.y) <= hitR && proj.depth < bestPolDepth) {
+              bestPolDepth = proj.depth;
+              bestPol = it;
+            }
+          }
+          if (bestPol) {
+            openPolaroid(bestPol.index, false);
+            return;
           }
         }
-        if (bestPol) openPolaroid(bestPol.index, false);
+
+        // 点击树顶（或星河中心）发光五角星打开「许愿星」
+        const tE = currentMorph * currentMorph * (3.0 - 2.0 * currentMorph);
+        const starY = 6.20 * (1.0 - tE) + CORE_Y * tE;
+        const projStar = projectToScreen(0, starY, 0, lastRootMVP, rect.width, rect.height);
+        if (projStar && Math.hypot(x - projStar.x, y - projStar.y) <= 46) {
+          openWishModal();
+        }
       }
 
       canvas.addEventListener('pointerup', (e) => {
@@ -4266,12 +5245,59 @@
       let prevTime = performance.now();
       let elapsed = 0;
       let autoMeteorTimer = 0;
+      let fpsFrames = 0;
+      let fpsWindowStart = performance.now();
+      let lowFpsStreak = 0;
+      const bootStartTs = performance.now();
+
+      document.addEventListener('visibilitychange', () => {
+        pageHidden = !!document.hidden;
+        if (pageHidden) {
+          stopSynthLoop();
+          if (customAudioEl && !customAudioEl.paused) customAudioEl.pause();
+          memoryItems.forEach((it) => {
+            if (it.kind === 'video' && it.rawEl && !it.rawEl.paused) it.rawEl.pause();
+          });
+        } else {
+          prevTime = performance.now();
+          fpsWindowStart = prevTime;
+          fpsFrames = 0;
+          if (musicPlaying && !userManuallyPaused) {
+            if (audioMode === 'custom' && customAudioEl) customAudioEl.play().catch(() => {});
+            else if (audioCtx && audioCtx.state === 'running') launchSynthScheduler();
+          }
+          memoryItems.forEach((it) => {
+            if (it.kind === 'video' && it.rawEl && it.rawEl.paused) it.rawEl.play().catch(() => {});
+          });
+        }
+      });
 
       function render(now) {
         requestAnimationFrame(render);
+        if (pageHidden) { prevTime = now; return; }
         const dt = Math.min(0.04, Math.max(0.001, (now - prevTime) / 1000));
         prevTime = now;
         elapsed += dt;
+
+        // 移动端自适应帧率保护：默认保持 3x 超清，仅在中低端机持续低于 38fps 时平滑降级防发烫
+        if (isMobile && mobileDprCap > 1.5 && (now - bootStartTs) > 3500) {
+          fpsFrames++;
+          if (now - fpsWindowStart >= 1100) {
+            const fps = (fpsFrames * 1000) / Math.max(1, now - fpsWindowStart);
+            fpsFrames = 0;
+            fpsWindowStart = now;
+            if (fps < 38) {
+              lowFpsStreak++;
+              if (lowFpsStreak >= 2) {
+                mobileDprCap = mobileDprCap > 2 ? 2 : 1.5;
+                lowFpsStreak = 0;
+                resizeCanvas(false);
+              }
+            } else {
+              lowFpsStreak = 0;
+            }
+          }
+        }
 
         // 主题配色丝滑渐变
         const tt = THEMES[themeIdx];
@@ -4423,7 +5449,8 @@
             // 当前放大查看的照片由 2D 共享元素层接管，跳过 3D 绘制彻底消除背后重影
             if (i === hiddenPolaroidIdx) continue;
 
-            if (it.kind === 'video' && it.rawEl && it.rawEl.readyState >= 2) {
+            if (it.kind === 'video' && it.rawEl && it.rawEl.readyState >= 2 && !it.rawEl.paused && (now - (it.lastVidSync || 0) >= 55)) {
+              it.lastVidSync = now;
               const vCtx = it.sourceEl.getContext('2d');
               const vw = it.rawEl.videoWidth || 256, vh = it.rawEl.videoHeight || 256;
               const side = Math.min(vw, vh);
@@ -4683,25 +5710,56 @@
         }
       }
 
+      // 在 render 第一帧提交完毕后优雅淡出启动层
+      const origRenderEndHook = () => {
+        if (!firstFrameDrawn) {
+          firstFrameDrawn = true;
+          dismissBootSplash();
+          try {
+            if (!localStorage.getItem('xmas_2026_hint_seen') && firstHintEl) {
+              setTimeout(() => {
+                if (!localStorage.getItem('xmas_2026_hint_seen')) {
+                  firstHintEl.classList.add('show');
+                  setTimeout(() => firstHintEl.classList.remove('show'), 6000);
+                }
+              }, 1400);
+            }
+          } catch (_) {}
+        }
+      };
+
       window.__XMAS_BRIDGE__ = {
         canvas,
+        hasWebGL: true,
         getState: () => ({
           targetMorph,
           currentMorph,
+          themeIdx,
           themeName: THEMES[themeIdx] ? THEMES[themeIdx].name : '极光银霜',
           themeDot: THEMES[themeIdx] ? THEMES[themeIdx].dot : '#5cdcc0',
           photoCount: memoryItems.length,
+          shareBlessingInUrl,
+          latestWish: wishList.length ? wishList[0].text : '',
           greetingTitle: (document.getElementById('greeting-title') && document.getElementById('greeting-title').textContent) || 'Merry Christmas',
           greetingSub: (document.getElementById('greeting-sub') && document.getElementById('greeting-sub').textContent) || ''
         }),
         setMorph: (v) => setTargetMorph(v),
+        setShareBlessing: (v) => { shareBlessingInUrl = !!v; savePrefsLocal(); },
+        buildShareUrl: (baseUrl) => buildFullShareUrl(baseUrl),
+        startMusicForRec: () => { if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
+        getAudioStream: () => (audioStreamDest ? audioStreamDest.stream : null),
+        triggerMeteors: (n) => triggerMeteorShower(n),
         bindAppleButton,
         setButtonLoading,
         showToast,
         closeAllModals
       };
 
-      requestAnimationFrame(render);
+      restorePersistedMedia();
+      requestAnimationFrame((t) => {
+        render(t);
+        origRenderEndHook();
+      });
     })();
   </script>
 
@@ -4739,7 +5797,12 @@
         [7, 124, 18, 4, 31, 0,  0, [6, 22, 38]],
         [8, 154, 22, 2, 38, 2, 39, [6, 24, 42]],
         [9, 182, 22, 3, 36, 2, 37, [6, 26, 46]],
-        [10,216, 26, 4, 43, 1, 44, [6, 28, 50]]
+        [10,216, 26, 4, 43, 1, 44, [6, 28, 50]],
+        [11,254, 30, 1, 50, 4, 51, [6, 30, 54]],
+        [12,290, 22, 6, 36, 2, 37, [6, 32, 58]],
+        [13,334, 22, 8, 37, 1, 38, [6, 34, 62]],
+        [14,365, 24, 4, 40, 5, 41, [6, 26, 46, 66]],
+        [15,415, 24, 5, 41, 5, 42, [6, 26, 48, 70]]
       ];
 
       const GF_EXP = new Uint8Array(512);
@@ -5071,9 +6134,10 @@
       mountFrag.innerHTML =
         '<section id="share-sheet" class="action-sheet" role="dialog" aria-modal="true" aria-label="选择分享画面">' +
           '<div class="sheet-group">' +
-            '<div class="sheet-title">选择要生成的分享海报画面</div>' +
-            '<button id="act-share-tree" class="apple-btn btn-primary sheet-btn" data-scale="std" type="button">分享主界面圣诞树</button>' +
-            '<button id="act-share-album" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">分享照片旋转界面</button>' +
+            '<div class="sheet-title">选择分享方式</div>' +
+            '<button id="act-share-tree" class="apple-btn btn-primary sheet-btn" data-scale="std" type="button">生成圣诞树海报</button>' +
+            '<button id="act-share-album" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">生成旋转相册海报</button>' +
+            '<button id="act-share-video" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">录制 8 秒星河短片</button>' +
           '</div>' +
           '<div class="sheet-group">' +
             '<button id="act-share-cancel" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">取消</button>' +
@@ -5091,6 +6155,16 @@
                 '<span class="spinner" aria-hidden="true"></span>' +
                 '<span id="share-loading-text">正在生成高清海报</span>' +
               '</div>' +
+            '</div>' +
+            '<div class="apple-toggle-row">' +
+              '<div class="apple-toggle-meta">' +
+                '<span class="apple-toggle-title">链接携带我的祝福语与配色</span>' +
+                '<span class="apple-toggle-sub">好友扫码可看到你的祝福，照片始终仅留在你的设备</span>' +
+              '</div>' +
+              '<label class="ios-switch" aria-label="链接携带祝福语与配色">' +
+                '<input id="toggle-share-hash" type="checkbox" />' +
+                '<span class="ios-switch-track"></span>' +
+              '</label>' +
             '</div>' +
             '<div class="share-link-row">' +
               '<input id="input-share-url" class="share-link-input" type="url" inputmode="url" placeholder="扫码打开的网页链接" aria-label="二维码链接" />' +
@@ -5254,7 +6328,7 @@
 
         // 3. 底部信息区：左侧祝福语与扫码提示 + 右侧高对比纯白圆角二维码卡片
         const footY = imgY + imgH + 38;
-        const qrBoxSize = 236;
+        const qrBoxSize = 252;
         const qrBoxX = PW - pad - qrBoxSize;
         const qrBoxY = footY + 14;
         const textMaxW = qrBoxX - pad - 36;
@@ -5276,7 +6350,7 @@
         ctx.fillStyle = 'rgba(255, 248, 242, 0.72)';
         const subText = mode === 'album'
           ? (st.photoCount > 0 ? ('已点亮 ' + st.photoCount + ' 份专属回忆 · 3D 星芒旋转相册') : '3D 放射星芒宇宙 · 旋转星空相册')
-          : (st.greetingSub || '愿这个冬夜微光常伴，万事顺遂');
+          : (st.latestWish ? ('星愿 · ' + st.latestWish) : (st.greetingSub || '愿这个冬夜微光常伴，万事顺遂'));
         ctx.fillText(subText.slice(0, 26), pad + 6, footY + 122);
 
         // 细分隔线
@@ -5339,13 +6413,35 @@
         return out.toDataURL('image/png');
       }
 
-      function renderSharePreview() {
-        const cleanUrl = (shareUrlInput.value || '').trim() || DEFAULT_SHARE_URL;
-        currentShareUrl = cleanUrl;
-        shareUrlInput.value = cleanUrl;
+      const shareHashToggle = document.getElementById('toggle-share-hash');
+      let shareBaseUrl = resolveInitialShareUrl();
+
+      function syncShareUrlWithHash() {
+        const st = bridge.getState();
+        if (shareHashToggle) shareHashToggle.checked = !!st.shareBlessingInUrl;
+        currentShareUrl = bridge.buildShareUrl ? bridge.buildShareUrl(shareBaseUrl) : shareBaseUrl;
+        shareUrlInput.value = currentShareUrl;
+      }
+
+      function renderSharePreview(useManualInput) {
+        if (useManualInput) {
+          const typed = (shareUrlInput.value || '').trim() || DEFAULT_SHARE_URL;
+          shareBaseUrl = typed.split('#')[0];
+          currentShareUrl = typed;
+        } else {
+          syncShareUrlWithHash();
+        }
         currentPosterDataUrl = composeSharePoster(capturedSceneCanvas, currentShareMode, currentShareUrl);
         sharePosterImg.src = currentPosterDataUrl;
         shareLoadingMask.classList.remove('active');
+      }
+
+      if (shareHashToggle) {
+        shareHashToggle.addEventListener('change', () => {
+          if (bridge.setShareBlessing) bridge.setShareBlessing(shareHashToggle.checked);
+          renderSharePreview(false);
+          bridge.showToast(shareHashToggle.checked ? '已将祝福语与配色写入二维码链接' : '已切换为纯净首页链接');
+        });
       }
 
       function startShareCapture(mode) {
@@ -5481,17 +6577,212 @@
         }
       }
 
+      /* =======================================================================
+         D. 一键录制 8 秒星河动态短片（自动编排：聚树 → 绽放星河 + 流星 → 聚树收束 + 音效）
+         ======================================================================= */
+      let mediaRecorder = null;
+      let recChunks = [];
+      let recTimerInterval = null;
+      let recChoreoTimers = [];
+      let recordedVideoUrl = '';
+      let recordedVideoMime = 'video/webm';
+      let isRecordingVideo = false;
+      const recPill = document.getElementById('rec-pill');
+      const recTimerEl = document.getElementById('rec-timer');
+      const videoModalEl = document.getElementById('video-modal');
+      const recordedVideoEl = document.getElementById('recorded-video-el');
+      const videoFormatBadge = document.getElementById('video-format-badge');
+
+      function pickSupportedVideoMime() {
+        if (typeof MediaRecorder === 'undefined') return '';
+        const candidates = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm;codecs=vp9',
+          'video/webm'
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+          if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+        }
+        return '';
+      }
+
+      function clearRecChoreo() {
+        if (recTimerInterval) { clearInterval(recTimerInterval); recTimerInterval = null; }
+        recChoreoTimers.forEach((tid) => clearTimeout(tid));
+        recChoreoTimers = [];
+      }
+
+      function stopVideoRecording() {
+        if (!isRecordingVideo) return;
+        clearRecChoreo();
+        isRecordingVideo = false;
+        if (recPill) recPill.classList.remove('active');
+        document.body.classList.remove('zen-mode');
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          try { mediaRecorder.stop(); } catch (_) {}
+        }
+      }
+
+      function startShortVideoRecording() {
+        closeShareUI();
+        if (isRecordingVideo) return;
+        if (bridge.hasWebGL === false) {
+          bridge.showToast('当前浏览器未开启 WebGL 3D，无法录制动态短片');
+          return;
+        }
+        const canCap = bridge.canvas && typeof bridge.canvas.captureStream === 'function' && typeof MediaRecorder !== 'undefined';
+        const mime = canCap ? pickSupportedVideoMime() : '';
+        if (!canCap || !mime) {
+          bridge.showToast('当前内置浏览器暂不支持录屏导出，建议在 Chrome / Safari 打开或保存高清海报');
+          return;
+        }
+
+        try {
+          if (bridge.startMusicForRec) bridge.startMusicForRec();
+          const vStream = bridge.canvas.captureStream(30);
+          const tracks = vStream.getVideoTracks().slice();
+          const aStream = bridge.getAudioStream ? bridge.getAudioStream() : null;
+          if (aStream) {
+            aStream.getAudioTracks().forEach((tr) => tracks.push(tr));
+          }
+          const combined = new MediaStream(tracks);
+          recordedVideoMime = mime;
+          recChunks = [];
+          mediaRecorder = new MediaRecorder(combined, {
+            mimeType: mime,
+            videoBitsPerSecond: 5500000
+          });
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            vStream.getTracks().forEach((t) => t.stop());
+            if (!recChunks.length) {
+              bridge.showToast('录制已取消');
+              return;
+            }
+            const blob = new Blob(recChunks, { type: recordedVideoMime.split(';')[0] });
+            if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
+            recordedVideoUrl = URL.createObjectURL(blob);
+            if (recordedVideoEl) {
+              recordedVideoEl.src = recordedVideoUrl;
+              recordedVideoEl.play().catch(() => {});
+            }
+            if (videoFormatBadge) {
+              videoFormatBadge.textContent = recordedVideoMime.includes('mp4') ? 'MP4 短片' : 'WebM 短片';
+            }
+            if (backdropEl) backdropEl.classList.add('open');
+            if (videoModalEl) videoModalEl.classList.add('open');
+          };
+
+          // 自动隐藏悬浮按钮进入纯净拍摄状态，并执行 8.5 秒电影级镜头编排
+          isRecordingVideo = true;
+          document.body.classList.add('zen-mode');
+          if (recPill) recPill.classList.add('active');
+          if (recTimerEl) recTimerEl.textContent = '录制中 00s / 08s';
+
+          bridge.setMorph(0);
+          mediaRecorder.start(200);
+
+          const startTs = performance.now();
+          recTimerInterval = setInterval(() => {
+            const sec = Math.min(8, Math.floor((performance.now() - startTs) / 1000));
+            if (recTimerEl) recTimerEl.textContent = '录制中 0' + sec + 's / 08s';
+          }, 250);
+
+          recChoreoTimers.push(setTimeout(() => {
+            if (!isRecordingVideo) return;
+            bridge.setMorph(1);
+            if (bridge.triggerMeteors) bridge.triggerMeteors(4);
+          }, 1700));
+
+          recChoreoTimers.push(setTimeout(() => {
+            if (!isRecordingVideo) return;
+            bridge.setMorph(0);
+          }, 5800));
+
+          recChoreoTimers.push(setTimeout(() => {
+            stopVideoRecording();
+          }, 8400));
+        } catch (_) {
+          isRecordingVideo = false;
+          clearRecChoreo();
+          if (recPill) recPill.classList.remove('active');
+          document.body.classList.remove('zen-mode');
+          bridge.showToast('短片录制启动失败，可尝试保存高清分享海报');
+        }
+      }
+
+      function saveRecordedVideo() {
+        if (!recordedVideoUrl || !recChunks.length) return;
+        const btn = document.getElementById('btn-vid-save');
+        const ext = recordedVideoMime.includes('mp4') ? 'mp4' : 'webm';
+        const filename = 'aurora-christmas-tree-2026.' + ext;
+        bridge.setButtonLoading(btn, true, '正在导出');
+        setTimeout(() => {
+          try {
+            const blob = new Blob(recChunks, { type: recordedVideoMime.split(';')[0] });
+            const canNativeFileShare =
+              typeof navigator.share === 'function' &&
+              typeof navigator.canShare === 'function' &&
+              typeof File === 'function';
+            if (canNativeFileShare) {
+              const f = new File([blob], filename, { type: blob.type });
+              if (navigator.canShare({ files: [f] })) {
+                navigator.share({ title: bridge.getState().greetingTitle, files: [f] })
+                  .then(() => bridge.setButtonLoading(btn, false))
+                  .catch((err) => {
+                    bridge.setButtonLoading(btn, false);
+                    if (err && err.name === 'AbortError') return;
+                    triggerVideoDownload(filename);
+                  });
+                return;
+              }
+            }
+            triggerVideoDownload(filename);
+            bridge.setButtonLoading(btn, false);
+          } catch (_) {
+            bridge.setButtonLoading(btn, false);
+            bridge.showToast('导出失败，可尝试在浏览器中重试');
+          }
+        }, 120);
+      }
+
+      function triggerVideoDownload(filename) {
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = recordedVideoUrl;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        bridge.showToast('星河短片已开始保存');
+      }
+
       /* 绑定全部苹果物理交互按钮 */
       if (shareBtn) bridge.bindAppleButton(shareBtn, openShareSheet);
       bridge.bindAppleButton(document.getElementById('act-share-tree'), () => startShareCapture('tree'));
-      bridge.bindAppleButton(document.getElementById('act-share-album'), () => startShareCapture('album'));
+      bridge.bindAppleButton(document.getElementById('act-share-album'), () => {
+        if (bridge.getState().photoCount > 0) {
+          bridge.showToast('海报将包含你上传的照片，仅在本地合成');
+        }
+        startShareCapture('album');
+      });
+      bridge.bindAppleButton(document.getElementById('act-share-video'), startShortVideoRecording);
+      bridge.bindAppleButton(document.getElementById('btn-rec-stop'), stopVideoRecording);
+      bridge.bindAppleButton(document.getElementById('btn-vid-close'), () => bridge.closeAllModals());
+      bridge.bindAppleButton(document.getElementById('btn-vid-save'), saveRecordedVideo);
       bridge.bindAppleButton(document.getElementById('act-share-cancel'), closeShareUI);
       bridge.bindAppleButton(document.getElementById('btn-share-close'), closeShareUI);
       bridge.bindAppleButton(document.getElementById('btn-share-copy'), copyShareLink);
       bridge.bindAppleButton(document.getElementById('btn-share-save'), saveSharePoster);
       bridge.bindAppleButton(document.getElementById('btn-share-regen'), () => {
         if (!capturedSceneCanvas) return;
-        renderSharePreview();
+        renderSharePreview(true);
         bridge.showToast('海报二维码已更新');
       });
 
@@ -5500,7 +6791,7 @@
           e.preventDefault();
           shareUrlInput.blur();
           if (capturedSceneCanvas) {
-            renderSharePreview();
+            renderSharePreview(true);
             bridge.showToast('海报二维码已更新');
           }
         }
