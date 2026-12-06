@@ -709,6 +709,157 @@
       .apple-btn.is-pressed { opacity: 0.72; filter: none; }
     }
   </style>
+
+  <style id="share-module-style">
+    /* ===== 分享海报预览弹窗（苹果 HIG 实底规范，严守材质边界） ===== */
+    .share-modal-card {
+      width: 100%;
+      max-width: 372px;
+      max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+      background: var(--sheet-bg);
+      border: 1px solid var(--sheet-border);
+      border-radius: 30px;
+      padding: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transform: scale(0.95) translateY(10px);
+      transition: transform 220ms var(--spring);
+    }
+    .center-modal.open .share-modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .share-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 0;
+      gap: 8px;
+    }
+    .share-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+    .share-mode-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--sheet-elevated);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .share-preview-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1080 / 1560;
+      max-height: 56dvh;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #070b16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .share-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      -webkit-touch-callout: default;
+      user-select: auto;
+      -webkit-user-select: auto;
+    }
+    .share-loading-mask {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(12, 15, 26, 0.84);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .share-loading-mask.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .share-link-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .share-link-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--sheet-elevated);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 160ms ease;
+    }
+    .share-link-input:focus {
+      border-color: var(--accent);
+    }
+    .share-link-apply {
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .share-hint {
+      margin: -4px 2px 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-tertiary);
+      text-align: center;
+    }
+
+    .share-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .share-actions .apple-btn {
+      height: 46px;
+      padding: 0 8px;
+      border-radius: 14px;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .share-modal-card, .share-loading-mask {
+        transition: opacity 160ms ease !important;
+        transform: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <canvas id="gl-canvas" aria-label="3D 极光粒子圣诞树画布"></canvas>
@@ -2222,8 +2373,9 @@
       const gl = canvas.getContext('webgl', {
         alpha: false,
         antialias: true,
+        preserveDrawingBuffer: true,
         powerPreference: 'high-performance'
-      }) || canvas.getContext('experimental-webgl');
+      }) || canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true });
 
       const anisoExt = gl
         ? (gl.getExtension('EXT_texture_filter_anisotropic') ||
@@ -4458,7 +4610,828 @@
         }
       }
 
+      window.__XMAS_BRIDGE__ = {
+        canvas,
+        getState: () => ({
+          targetMorph,
+          currentMorph,
+          themeName: THEMES[themeIdx] ? THEMES[themeIdx].name : '极光银霜',
+          themeDot: THEMES[themeIdx] ? THEMES[themeIdx].dot : '#5cdcc0',
+          photoCount: memoryItems.length,
+          greetingTitle: (document.getElementById('greeting-title') && document.getElementById('greeting-title').textContent) || 'Merry Christmas',
+          greetingSub: (document.getElementById('greeting-sub') && document.getElementById('greeting-sub').textContent) || ''
+        }),
+        setMorph: (v) => setTargetMorph(v),
+        bindAppleButton,
+        setButtonLoading,
+        showToast,
+        closeAllModals
+      };
+
       requestAnimationFrame(render);
+    })();
+  </script>
+
+  <script id="share-module-script">
+    (function () {
+      'use strict';
+
+      const bridge = window.__XMAS_BRIDGE__;
+      if (!bridge) return;
+
+      const DEFAULT_SHARE_URL = 'https://gaoliangmi0612.github.io/Christmas-Tree/';
+
+      function resolveInitialShareUrl() {
+        try {
+          const proto = window.location.protocol;
+          const host = window.location.hostname || '';
+          if ((proto === 'https:' || proto === 'http:') && host && host !== 'localhost' && host !== '127.0.0.1') {
+            return window.location.href.split('#')[0];
+          }
+        } catch (_) {}
+        return DEFAULT_SHARE_URL;
+      }
+
+      /* =======================================================================
+         A. 纯离线 ISO/IEC 18004 二维码编码器（Byte 模式 · 容错率 M · 版本 1~10）
+         ======================================================================= */
+      const QR_VER_M = [
+        null,
+        [1,  16, 10, 1, 16, 0,  0, []],
+        [2,  28, 16, 1, 28, 0,  0, [6, 18]],
+        [3,  44, 26, 1, 44, 0,  0, [6, 22]],
+        [4,  64, 18, 2, 32, 0,  0, [6, 26]],
+        [5,  86, 24, 2, 43, 0,  0, [6, 30]],
+        [6, 108, 16, 4, 27, 0,  0, [6, 34]],
+        [7, 124, 18, 4, 31, 0,  0, [6, 22, 38]],
+        [8, 154, 22, 2, 38, 2, 39, [6, 24, 42]],
+        [9, 182, 22, 3, 36, 2, 37, [6, 26, 46]],
+        [10,216, 26, 4, 43, 1, 44, [6, 28, 50]]
+      ];
+
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      (function initGF() {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      })();
+
+      function gfMul(a, b) {
+        return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+      }
+
+      function rsEncode(data, ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const nxt = new Array(poly.length + 1).fill(0);
+          const f = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            nxt[j] ^= poly[j];
+            nxt[j + 1] ^= gfMul(poly[j], f);
+          }
+          poly = nxt;
+        }
+        const rem = data.slice().concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = rem[i];
+          if (coef !== 0) {
+            for (let j = 1; j < poly.length; j++) {
+              rem[i + j] ^= gfMul(poly[j], coef);
+            }
+          }
+        }
+        return rem.slice(data.length);
+      }
+
+      function qrFormatBits(ecBits, maskId) {
+        const data = (ecBits << 3) | maskId;
+        let d = data << 10;
+        for (let i = 4; i >= 0; i--) {
+          if ((d >> (i + 10)) & 1) d ^= (0x537 << i);
+        }
+        return ((data << 10) | d) ^ 0x5412;
+      }
+
+      function qrVersionBits(ver) {
+        let d = ver << 12;
+        for (let i = 5; i >= 0; i--) {
+          if ((d >> (i + 12)) & 1) d ^= (0x1f25 << i);
+        }
+        return (ver << 12) | d;
+      }
+
+      function utf8Bytes(str) {
+        if (typeof TextEncoder !== 'undefined') {
+          return Array.from(new TextEncoder().encode(str));
+        }
+        const enc = unescape(encodeURIComponent(str));
+        const out = [];
+        for (let i = 0; i < enc.length; i++) out.push(enc.charCodeAt(i));
+        return out;
+      }
+
+      function generateQrMatrix(text) {
+        const raw = utf8Bytes(text || DEFAULT_SHARE_URL);
+        let verInfo = null;
+        for (let v = 1; v < QR_VER_M.length; v++) {
+          const info = QR_VER_M[v];
+          const ccBits = v <= 9 ? 8 : 16;
+          if (4 + ccBits + raw.length * 8 <= info[1] * 8) {
+            verInfo = info;
+            break;
+          }
+        }
+        if (!verInfo) {
+          return generateQrMatrix(DEFAULT_SHARE_URL);
+        }
+
+        const ver = verInfo[0];
+        const totalData = verInfo[1];
+        const ecLen = verInfo[2];
+        const g1Blks = verInfo[3], g1Data = verInfo[4];
+        const g2Blks = verInfo[5], g2Data = verInfo[6];
+        const aligns = verInfo[7];
+        const size = ver * 4 + 17;
+
+        const bits = [];
+        function pushBits(val, count) {
+          for (let i = count - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        }
+        pushBits(0b0100, 4);
+        pushBits(raw.length, ver <= 9 ? 8 : 16);
+        for (let i = 0; i < raw.length; i++) pushBits(raw[i], 8);
+        const capBits = totalData * 8;
+        pushBits(0, Math.min(4, capBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCw = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          dataCw.push(b);
+        }
+        const pads = [0xec, 0x11];
+        let pi = 0;
+        while (dataCw.length < totalData) {
+          dataCw.push(pads[pi & 1]);
+          pi++;
+        }
+
+        const dataBlocks = [], ecBlocks = [];
+        let pos = 0;
+        for (let i = 0; i < g1Blks; i++) {
+          const blk = dataCw.slice(pos, pos + g1Data);
+          pos += g1Data;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, ecLen));
+        }
+        for (let i = 0; i < g2Blks; i++) {
+          const blk = dataCw.slice(pos, pos + g2Data);
+          pos += g2Data;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, ecLen));
+        }
+
+        const finalCw = [];
+        const maxD = Math.max(g1Data, g2Data);
+        for (let i = 0; i < maxD; i++) {
+          for (let b = 0; b < dataBlocks.length; b++) {
+            if (i < dataBlocks[b].length) finalCw.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < ecLen; i++) {
+          for (let b = 0; b < ecBlocks.length; b++) finalCw.push(ecBlocks[b][i]);
+        }
+
+        const mat = Array.from({ length: size }, () => new Uint8Array(size));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+        function setFunc(r, c, val) {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            mat[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+        }
+
+        const finders = [[0, 0], [0, size - 7], [size - 7, 0]];
+        for (let f = 0; f < 3; f++) {
+          const fr = finders[f][0], fc = finders[f][1];
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+              const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+              setFunc(fr + dr, fc + dc, inOuter && (onBorder || inCore));
+            }
+          }
+        }
+
+        for (let i = 8; i < size - 8; i++) {
+          setFunc(6, i, (i & 1) === 0);
+          setFunc(i, 6, (i & 1) === 0);
+        }
+
+        const aLen = aligns.length;
+        for (let ir = 0; ir < aLen; ir++) {
+          for (let ic = 0; ic < aLen; ic++) {
+            if ((ir === 0 && ic === 0) || (ir === 0 && ic === aLen - 1) || (ir === aLen - 1 && ic === 0)) {
+              continue;
+            }
+            const ar = aligns[ir], ac = aligns[ic];
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                setFunc(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) {
+            setFunc(8, i, 0);
+            setFunc(i, 8, 0);
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          setFunc(8, size - 1 - i, 0);
+          setFunc(size - 1 - i, 8, 0);
+        }
+        setFunc(size - 8, 8, 1);
+
+        if (ver >= 7) {
+          const vbits = qrVersionBits(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = (vbits >> i) & 1;
+            const a = Math.floor(i / 3), b = (i % 3) + size - 11;
+            setFunc(a, b, bit);
+            setFunc(b, a, bit);
+          }
+        }
+
+        const allBits = [];
+        for (let i = 0; i < finalCw.length; i++) {
+          for (let j = 7; j >= 0; j--) allBits.push((finalCw[i] >> j) & 1);
+        }
+
+        let bi = 0, upward = true;
+        for (let c = size - 1; c > 0; c -= 2) {
+          if (c === 6) c--;
+          for (let rowIdx = 0; rowIdx < size; rowIdx++) {
+            const r = upward ? (size - 1 - rowIdx) : rowIdx;
+            for (let dc = 0; dc >= -1; dc--) {
+              const cc = c + dc;
+              if (!isFunc[r][cc]) {
+                mat[r][cc] = bi < allBits.length ? allBits[bi] : 0;
+                bi++;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        function maskCond(m, r, c) {
+          if (m === 0) return ((r + c) & 1) === 0;
+          if (m === 1) return (r & 1) === 0;
+          if (m === 2) return (c % 3) === 0;
+          if (m === 3) return ((r + c) % 3) === 0;
+          if (m === 4) return ((Math.floor(r / 2) + Math.floor(c / 3)) & 1) === 0;
+          if (m === 5) return (((r * c) & 1) + ((r * c) % 3)) === 0;
+          if (m === 6) return ((((r * c) & 1) + ((r * c) % 3)) & 1) === 0;
+          return ((((r + c) & 1) + ((r * c) % 3)) & 1) === 0;
+        }
+
+        function applyFormat(grid, maskId) {
+          const fb = qrFormatBits(0, maskId);
+          for (let i = 0; i < 6; i++) grid[i][8] = (fb >> i) & 1;
+          grid[7][8] = (fb >> 6) & 1;
+          grid[8][8] = (fb >> 7) & 1;
+          grid[8][7] = (fb >> 8) & 1;
+          for (let i = 9; i < 15; i++) grid[8][14 - i] = (fb >> i) & 1;
+          for (let i = 0; i < 8; i++) grid[8][size - 1 - i] = (fb >> i) & 1;
+          for (let i = 8; i < 15; i++) grid[size - 15 + i][8] = (fb >> i) & 1;
+          grid[size - 8][8] = 1;
+        }
+
+        function calcPenalty(grid) {
+          let pen = 0;
+          for (let r = 0; r < size; r++) {
+            let run = 1;
+            for (let c = 1; c < size; c++) {
+              if (grid[r][c] === grid[r][c - 1]) {
+                run++;
+                if (run === 5) pen += 3;
+                else if (run > 5) pen += 1;
+              } else run = 1;
+            }
+          }
+          for (let c = 0; c < size; c++) {
+            let run = 1;
+            for (let r = 1; r < size; r++) {
+              if (grid[r][c] === grid[r - 1][c]) {
+                run++;
+                if (run === 5) pen += 3;
+                else if (run > 5) pen += 1;
+              } else run = 1;
+            }
+          }
+          for (let r = 0; r < size - 1; r++) {
+            for (let c = 0; c < size - 1; c++) {
+              const s = grid[r][c] + grid[r][c + 1] + grid[r + 1][c] + grid[r + 1][c + 1];
+              if (s === 0 || s === 4) pen += 3;
+            }
+          }
+          let dark = 0;
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) dark += grid[r][c];
+          }
+          pen += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+          return pen;
+        }
+
+        let bestGrid = null, bestPen = 1e9;
+        for (let m = 0; m < 8; m++) {
+          const g = mat.map((row) => new Uint8Array(row));
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (!isFunc[r][c] && maskCond(m, r, c)) g[r][c] ^= 1;
+            }
+          }
+          applyFormat(g, m);
+          const p = calcPenalty(g);
+          if (p < bestPen) {
+            bestPen = p;
+            bestGrid = g;
+          }
+        }
+        return bestGrid;
+      }
+
+      /* =======================================================================
+         B. 非侵入式注入右上角分享按钮 + 分享选项 Action Sheet + 海报预览弹窗
+         ======================================================================= */
+      const topGroups = document.querySelectorAll('.top-bar .top-pill-group');
+      const rightGroup = topGroups[topGroups.length - 1];
+      let shareBtn = null;
+      if (rightGroup) {
+        shareBtn = document.createElement('button');
+        shareBtn.id = 'btn-share';
+        shareBtn.className = 'apple-btn btn-tertiary icon-circle';
+        shareBtn.setAttribute('data-scale', 'icon');
+        shareBtn.type = 'button';
+        shareBtn.setAttribute('aria-label', '分享海报');
+        shareBtn.title = '分享海报';
+        shareBtn.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M12 3v12" />' +
+          '<path d="M7.5 7.5L12 3l4.5 4.5" />' +
+          '<path d="M5 12.5v6.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5" />' +
+          '</svg>';
+        rightGroup.insertBefore(shareBtn, rightGroup.firstChild);
+      }
+
+      const mountFrag = document.createElement('div');
+      mountFrag.innerHTML =
+        '<section id="share-sheet" class="action-sheet" role="dialog" aria-modal="true" aria-label="选择分享画面">' +
+          '<div class="sheet-group">' +
+            '<div class="sheet-title">选择要生成的分享海报画面</div>' +
+            '<button id="act-share-tree" class="apple-btn btn-primary sheet-btn" data-scale="std" type="button">分享主界面圣诞树</button>' +
+            '<button id="act-share-album" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">分享照片旋转界面</button>' +
+          '</div>' +
+          '<div class="sheet-group">' +
+            '<button id="act-share-cancel" class="apple-btn btn-secondary sheet-btn" data-scale="std" type="button">取消</button>' +
+          '</div>' +
+        '</section>' +
+        '<section id="share-modal" class="center-modal" role="dialog" aria-modal="true" aria-label="分享海报预览">' +
+          '<div class="share-modal-card">' +
+            '<div class="share-head">' +
+              '<h2 class="share-title">分享海报</h2>' +
+              '<span id="share-mode-badge" class="share-mode-badge">主界面圣诞树</span>' +
+            '</div>' +
+            '<div class="share-preview-box">' +
+              '<img id="share-poster-img" alt="圣诞树分享海报预览" />' +
+              '<div id="share-loading-mask" class="share-loading-mask">' +
+                '<span class="spinner" aria-hidden="true"></span>' +
+                '<span id="share-loading-text">正在生成高清海报</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="share-link-row">' +
+              '<input id="input-share-url" class="share-link-input" type="url" inputmode="url" placeholder="扫码打开的网页链接" aria-label="二维码链接" />' +
+              '<button id="btn-share-regen" class="apple-btn btn-secondary share-link-apply" data-scale="std" type="button">更新码</button>' +
+            '</div>' +
+            '<p class="share-hint">微信或浏览器扫码即可打开 · 也可长按海报直接保存转发</p>' +
+            '<div class="share-actions">' +
+              '<button id="btn-share-close" class="apple-btn btn-secondary" data-scale="std" type="button">关闭</button>' +
+              '<button id="btn-share-copy" class="apple-btn btn-secondary" data-scale="std" type="button">复制链接</button>' +
+              '<button id="btn-share-save" class="apple-btn btn-primary" data-scale="std" type="button">保存海报</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+
+      while (mountFrag.firstChild) {
+        document.body.appendChild(mountFrag.firstChild);
+      }
+
+      const backdropEl = document.getElementById('sheet-backdrop');
+      const shareSheet = document.getElementById('share-sheet');
+      const shareModal = document.getElementById('share-modal');
+      const shareModeBadge = document.getElementById('share-mode-badge');
+      const sharePosterImg = document.getElementById('share-poster-img');
+      const shareLoadingMask = document.getElementById('share-loading-mask');
+      const shareLoadingText = document.getElementById('share-loading-text');
+      const shareUrlInput = document.getElementById('input-share-url');
+
+      let currentShareUrl = resolveInitialShareUrl();
+      shareUrlInput.value = currentShareUrl;
+
+      let capturedSceneCanvas = null;
+      let currentShareMode = 'tree'; // 'tree' | 'album'
+      let currentPosterDataUrl = '';
+      let captureToken = 0;
+
+      function closeShareUI() {
+        captureToken++;
+        shareSheet.classList.remove('open');
+        shareModal.classList.remove('open');
+        shareLoadingMask.classList.remove('active');
+        if (backdropEl) backdropEl.classList.remove('open');
+      }
+
+      function openShareSheet() {
+        bridge.closeAllModals();
+        closeShareUI();
+        if (backdropEl) backdropEl.classList.add('open');
+        shareSheet.classList.add('open');
+      }
+
+      if (backdropEl) {
+        backdropEl.addEventListener('click', () => {
+          if (shareSheet.classList.contains('open') || shareModal.classList.contains('open')) {
+            closeShareUI();
+          }
+        });
+      }
+
+      /* =======================================================================
+         C. 丝滑自动切换视角截帧 + 1080x1560 高清极光海报与底部可扫二维码合成
+         ======================================================================= */
+      function drawRoundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function snapshotWebGLCanvas() {
+        const src = bridge.canvas;
+        const snap = document.createElement('canvas');
+        snap.width = src.width;
+        snap.height = src.height;
+        const sctx = snap.getContext('2d');
+        sctx.drawImage(src, 0, 0);
+        return snap;
+      }
+
+      function composeSharePoster(sceneSnap, mode, qrUrl) {
+        const PW = 1080;
+        const PH = 1560;
+        const out = document.createElement('canvas');
+        out.width = PW;
+        out.height = PH;
+        const ctx = out.getContext('2d');
+        const st = bridge.getState();
+
+        // 1. 深邃夜空高级卡片底色
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, PH);
+        bgGrad.addColorStop(0, '#070b17');
+        bgGrad.addColorStop(0.75, '#090e1c');
+        bgGrad.addColorStop(1, '#0d1324');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, PW, PH);
+
+        // 2. 上部 3D 实景画幅（保留极光与树/旋转星芒全貌，居中自适应裁切）
+        const pad = 34;
+        const imgX = pad;
+        const imgY = pad;
+        const imgW = PW - pad * 2;
+        const imgH = 1170;
+
+        ctx.save();
+        drawRoundRectPath(ctx, imgX, imgY, imgW, imgH, 30);
+        ctx.clip();
+
+        if (sceneSnap && sceneSnap.width > 0 && sceneSnap.height > 0) {
+          const srcRatio = sceneSnap.width / sceneSnap.height;
+          const dstRatio = imgW / imgH;
+          let sx = 0, sy = 0, sw = sceneSnap.width, sh = sceneSnap.height;
+          if (srcRatio > dstRatio) {
+            sw = sceneSnap.height * dstRatio;
+            sx = (sceneSnap.width - sw) * 0.5;
+          } else {
+            sh = sceneSnap.width / dstRatio;
+            sy = (sceneSnap.height - sh) * 0.44;
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(sceneSnap, sx, sy, sw, sh, imgX, imgY, imgW, imgH);
+        }
+
+        // 底部柔和过渡暗晕，衔接下方文字区
+        const botFade = ctx.createLinearGradient(0, imgY + imgH - 220, 0, imgY + imgH);
+        botFade.addColorStop(0, 'rgba(7, 11, 23, 0)');
+        botFade.addColorStop(1, 'rgba(7, 11, 23, 0.72)');
+        ctx.fillStyle = botFade;
+        ctx.fillRect(imgX, imgY + imgH - 220, imgW, 220);
+
+        // 左上角克制苹果风格样式标签
+        const badgeLabel = st.themeName + ' · ' + (mode === 'album' ? '3D 旋转相册' : '极光圣诞树');
+        ctx.font = '500 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        const tw = ctx.measureText(badgeLabel).width;
+        const bx = imgX + 26, by = imgY + 26, bw = tw + 56, bh = 50;
+        drawRoundRectPath(ctx, bx, by, bw, bh, 25);
+        ctx.fillStyle = 'rgba(14, 18, 30, 0.58)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(bx + 24, by + bh * 0.5, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = st.themeDot || '#5cdcc0';
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeLabel, bx + 40, by + bh * 0.5 + 1);
+        ctx.restore();
+
+        // 画幅外围 1px 极细质感描边
+        drawRoundRectPath(ctx, imgX, imgY, imgW, imgH, 30);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 3. 底部信息区：左侧祝福语与扫码提示 + 右侧高对比纯白圆角二维码卡片
+        const footY = imgY + imgH + 38;
+        const qrBoxSize = 236;
+        const qrBoxX = PW - pad - qrBoxSize;
+        const qrBoxY = footY + 14;
+        const textMaxW = qrBoxX - pad - 36;
+
+        // 左侧主标题
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 252, 248, 0.96)';
+        ctx.textBaseline = 'alphabetic';
+        let titleFontSize = 54;
+        ctx.font = '500 ' + titleFontSize + 'px "New York", "Songti SC", "STSong", Georgia, serif';
+        while (ctx.measureText(st.greetingTitle).width > textMaxW && titleFontSize > 34) {
+          titleFontSize -= 2;
+          ctx.font = '500 ' + titleFontSize + 'px "New York", "Songti SC", "STSong", Georgia, serif';
+        }
+        ctx.fillText(st.greetingTitle, pad + 6, footY + 72);
+
+        // 副标题
+        ctx.font = '400 26px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillStyle = 'rgba(255, 248, 242, 0.72)';
+        const subText = mode === 'album'
+          ? (st.photoCount > 0 ? ('已点亮 ' + st.photoCount + ' 份专属回忆 · 3D 星芒旋转相册') : '3D 放射星芒宇宙 · 旋转星空相册')
+          : (st.greetingSub || '愿这个冬夜微光常伴，万事顺遂');
+        ctx.fillText(subText.slice(0, 26), pad + 6, footY + 122);
+
+        // 细分隔线
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pad + 6, footY + 158);
+        ctx.lineTo(pad + Math.min(textMaxW - 20, 440), footY + 158);
+        ctx.stroke();
+
+        // 扫码引导文案
+        ctx.font = '500 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.fillText('扫码在浏览器打开 · 体验 3D 互动圣诞树', pad + 6, footY + 204);
+
+        // 简洁展示链接
+        const cleanDisplayUrl = (qrUrl || DEFAULT_SHARE_URL).replace(/^https?:\/\//i, '').replace(/\/$/, '');
+        ctx.font = '400 20px -apple-system, BlinkMacSystemFont, "SF Pro Text", monospace';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
+        ctx.fillText(cleanDisplayUrl.slice(0, 44), pad + 6, footY + 242);
+        ctx.restore();
+
+        // 右侧高识别率纯白圆角二维码卡片（严格保留 4 模块白边静区）
+        ctx.save();
+        drawRoundRectPath(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        ctx.fill();
+        ctx.restore();
+
+        const qrGrid = generateQrMatrix(qrUrl || DEFAULT_SHARE_URL);
+        const qSize = qrGrid.length;
+        const quietModules = 4;
+        const totalModules = qSize + quietModules * 2;
+        const cell = qrBoxSize / totalModules;
+        const qrOffX = qrBoxX + quietModules * cell;
+        const qrOffY = qrBoxY + quietModules * cell;
+
+        ctx.fillStyle = '#0a0d16';
+        for (let r = 0; r < qSize; r++) {
+          for (let c = 0; c < qSize; c++) {
+            if (qrGrid[r][c]) {
+              const x0 = Math.floor(qrOffX + c * cell);
+              const y0 = Math.floor(qrOffY + r * cell);
+              const x1 = Math.ceil(qrOffX + (c + 1) * cell);
+              const y1 = Math.ceil(qrOffY + (r + 1) * cell);
+              ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+            }
+          }
+        }
+
+        // 外框微光收边
+        drawRoundRectPath(ctx, 1, 1, PW - 2, PH - 2, 0);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        return out.toDataURL('image/png');
+      }
+
+      function renderSharePreview() {
+        const cleanUrl = (shareUrlInput.value || '').trim() || DEFAULT_SHARE_URL;
+        currentShareUrl = cleanUrl;
+        shareUrlInput.value = cleanUrl;
+        currentPosterDataUrl = composeSharePoster(capturedSceneCanvas, currentShareMode, currentShareUrl);
+        sharePosterImg.src = currentPosterDataUrl;
+        shareLoadingMask.classList.remove('active');
+      }
+
+      function startShareCapture(mode) {
+        currentShareMode = mode;
+        const myToken = ++captureToken;
+        shareSheet.classList.remove('open');
+
+        shareModeBadge.textContent = mode === 'album' ? '照片旋转界面' : '主界面圣诞树';
+        shareLoadingText.textContent = mode === 'album' ? '正在切换旋转星芒画面' : '正在截取圣诞树画面';
+        shareLoadingMask.classList.add('active');
+        if (backdropEl) backdropEl.classList.add('open');
+        shareModal.classList.add('open');
+
+        const desiredMorph = mode === 'album' ? 1 : 0;
+        const st = bridge.getState();
+        const needSwitch = Math.abs(st.currentMorph - desiredMorph) > 0.04;
+        if (needSwitch) {
+          bridge.setMorph(desiredMorph);
+          // 暂时淡出弹窗和背景，让用户看到丝滑变形并保证截帧干净
+          shareModal.classList.remove('open');
+          if (backdropEl) backdropEl.classList.remove('open');
+          bridge.showToast(mode === 'album' ? '正在展开旋转相册并生成海报' : '正在凝聚圣诞树并生成海报');
+        }
+
+        const startWait = performance.now();
+        function waitUntilSettled() {
+          if (myToken !== captureToken) return;
+          const cur = bridge.getState();
+          const settled = Math.abs(cur.currentMorph - desiredMorph) < 0.025;
+          const timedOut = (performance.now() - startWait) > 1550;
+
+          if (!settled && !timedOut) {
+            requestAnimationFrame(waitUntilSettled);
+            return;
+          }
+
+          // 等 2 帧确保最新渲染帧已完整提交至 WebGL 绘图缓冲
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (myToken !== captureToken) return;
+              capturedSceneCanvas = snapshotWebGLCanvas();
+              if (backdropEl) backdropEl.classList.add('open');
+              shareModal.classList.add('open');
+              renderSharePreview();
+            });
+          });
+        }
+
+        requestAnimationFrame(waitUntilSettled);
+      }
+
+      function saveSharePoster() {
+        if (!currentPosterDataUrl) return;
+        const btn = document.getElementById('btn-share-save');
+        bridge.setButtonLoading(btn, true, '正在保存');
+
+        setTimeout(() => {
+          try {
+            const filename = currentShareMode === 'album'
+              ? 'christmas-starburst-album-2026.png'
+              : 'christmas-aurora-tree-2026.png';
+
+            // 优先尝试调用手机原生系统分享面板（支持直接发微信/保存相册），不支持则平滑降级为 PNG 下载
+            const canNativeFileShare =
+              typeof navigator.share === 'function' &&
+              typeof navigator.canShare === 'function' &&
+              typeof File === 'function';
+
+            if (canNativeFileShare) {
+              const parts = currentPosterDataUrl.split(',');
+              const bin = atob(parts[1]);
+              const arr = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+              const file = new File([arr], filename, { type: 'image/png' });
+              if (navigator.canShare({ files: [file] })) {
+                navigator.share({
+                  title: bridge.getState().greetingTitle,
+                  text: '扫码打开 3D 极光圣诞树：' + currentShareUrl,
+                  files: [file]
+                }).then(() => {
+                  bridge.setButtonLoading(btn, false);
+                }).catch((err) => {
+                  bridge.setButtonLoading(btn, false);
+                  if (err && err.name === 'AbortError') return;
+                  triggerPosterDownload(filename);
+                });
+                return;
+              }
+            }
+            triggerPosterDownload(filename);
+            bridge.setButtonLoading(btn, false);
+          } catch (_) {
+            bridge.setButtonLoading(btn, false);
+            bridge.showToast('可长按上方海报直接保存到相册');
+          }
+        }, 160);
+      }
+
+      function triggerPosterDownload(filename) {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = currentPosterDataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        bridge.showToast('分享海报已开始保存');
+      }
+
+      function copyShareLink() {
+        const url = (shareUrlInput.value || '').trim() || DEFAULT_SHARE_URL;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            bridge.showToast('链接已复制，可直接转发好友');
+          }).catch(() => fallbackCopyText(url));
+        } else {
+          fallbackCopyText(url);
+        }
+      }
+
+      function fallbackCopyText(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          bridge.showToast('链接已复制，可直接转发好友');
+        } catch (_) {
+          bridge.showToast('复制失败，请手动选中输入框链接');
+        }
+      }
+
+      /* 绑定全部苹果物理交互按钮 */
+      if (shareBtn) bridge.bindAppleButton(shareBtn, openShareSheet);
+      bridge.bindAppleButton(document.getElementById('act-share-tree'), () => startShareCapture('tree'));
+      bridge.bindAppleButton(document.getElementById('act-share-album'), () => startShareCapture('album'));
+      bridge.bindAppleButton(document.getElementById('act-share-cancel'), closeShareUI);
+      bridge.bindAppleButton(document.getElementById('btn-share-close'), closeShareUI);
+      bridge.bindAppleButton(document.getElementById('btn-share-copy'), copyShareLink);
+      bridge.bindAppleButton(document.getElementById('btn-share-save'), saveSharePoster);
+      bridge.bindAppleButton(document.getElementById('btn-share-regen'), () => {
+        if (!capturedSceneCanvas) return;
+        renderSharePreview();
+        bridge.showToast('海报二维码已更新');
+      });
+
+      shareUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          shareUrlInput.blur();
+          if (capturedSceneCanvas) {
+            renderSharePreview();
+            bridge.showToast('海报二维码已更新');
+          }
+        }
+      });
     })();
   </script>
 </body>
