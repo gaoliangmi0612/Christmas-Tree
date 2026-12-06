@@ -1780,6 +1780,7 @@
       let pageHidden = false;
       let firstFrameDrawn = false;
       let mobileDprCap = isMobile ? 3 : 2;
+      let recordingActive = false;
 
       function dismissBootSplash() {
         if (!bootSplash || bootSplash.classList.contains('done')) return;
@@ -3293,11 +3294,21 @@
       }
 
       function resizeCanvas(resetDist) {
-        dpr = Math.min(window.devicePixelRatio || 1, isMobile ? mobileDprCap : 2);
         viewW = window.innerWidth;
         viewH = window.innerHeight;
-        canvas.width = Math.max(1, Math.floor(viewW * dpr));
-        canvas.height = Math.max(1, Math.floor(viewH * dpr));
+        if (recordingActive) {
+          const longSide = Math.max(viewW, viewH, 1);
+          const maxRecLong = isMobile ? 1680 : 1920;
+          const targetRecDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), maxRecLong / longSide);
+          dpr = Math.max(1.0, targetRecDpr);
+          // 编码器要求偶数宽高，彻底杜绝 YUV420 色度错位与画质折损
+          canvas.width = Math.max(2, Math.floor((viewW * dpr) / 2) * 2);
+          canvas.height = Math.max(2, Math.floor((viewH * dpr) / 2) * 2);
+        } else {
+          dpr = Math.min(window.devicePixelRatio || 1, isMobile ? mobileDprCap : 2);
+          canvas.width = Math.max(1, Math.floor(viewW * dpr));
+          canvas.height = Math.max(1, Math.floor(viewH * dpr));
+        }
         if (gl) {
           gl.viewport(0, 0, canvas.width, canvas.height);
           const maxBloomSide = isMobile ? 460 : 720;
@@ -3950,6 +3961,7 @@
         window.__XMAS_BRIDGE__ = {
           canvas,
           hasWebGL: false,
+          isMobile,
           getState: () => ({
             targetMorph,
             currentMorph,
@@ -3965,6 +3977,7 @@
           setMorph: (v) => setTargetMorph(v),
           setShareBlessing: (v) => { shareBlessingInUrl = !!v; savePrefsLocal(); },
           buildShareUrl: (baseUrl) => buildFullShareUrl(baseUrl),
+          setRecordingMode: (active) => { recordingActive = !!active; if (gl) resizeCanvas(false); },
           startMusicForRec: () => { if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
           getAudioStream: () => (audioStreamDest ? audioStreamDest.stream : null),
           triggerMeteors: (n) => triggerMeteorShower(n),
@@ -5278,7 +5291,7 @@
         cam.tDist = Math.max(10.5, Math.min(39, cam.tDist + e.deltaY * 0.012));
       }, { passive: false });
 
-      window.addEventListener('resize', () => { resizeCanvas(false); resizePolaroidFx(); });
+      window.addEventListener('resize', () => { if (!recordingActive) resizeCanvas(false); resizePolaroidFx(); });
 
       /* =========================================================================
          11. 主渲染循环（临界阻尼弹簧平滑 morph + 全场统一 3D 视差滑动）
@@ -5328,7 +5341,7 @@
         elapsed += dt;
 
         // 移动端自适应帧率保护：默认保持 3x 超清，仅在中低端机持续低于 38fps 时平滑降级防发烫
-        if (isMobile && mobileDprCap > 1.5 && (now - bootStartTs) > 3500) {
+        if (!recordingActive && isMobile && mobileDprCap > 1.5 && (now - bootStartTs) > 3500) {
           fpsFrames++;
           if (now - fpsWindowStart >= 1100) {
             const fps = (fpsFrames * 1000) / Math.max(1, now - fpsWindowStart);
@@ -5445,7 +5458,8 @@
         gl.uniformMatrix4fv(locSkyStar.uMVP, false, vpMat);
         gl.uniform1f(locSkyStar.uTime, elapsed);
         // 手机 3x 超清画布收紧点径，电脑低 DPR 屏幕按视口高度补偿亮度与颗粒感
-        const pointScale = isMobile ? Math.min(dpr, 2.25) : Math.max(dpr, viewH / 540.0);
+        const basePointScale = isMobile ? Math.min(dpr, 2.25) : Math.max(dpr, viewH / 540.0);
+        const pointScale = recordingActive ? (basePointScale * (isMobile ? 1.30 : 1.22)) : basePointScale;
         gl.uniform1f(locSkyStar.uPixelRatio, pointScale);
         gl.drawArrays(gl.POINTS, 0, SKY_STAR_COUNT);
         gl.disableVertexAttribArray(locSkyStar.aPos);
@@ -5575,7 +5589,7 @@
         gl.uniform1f(locP.uTime, elapsed);
         gl.uniform1f(locP.uMorph, currentMorph);
         gl.uniform1f(locP.uPixelRatio, pointScale);
-        gl.uniform1f(locP.uOpacityScale, isMobile ? 0.88 : 0.78);
+        gl.uniform1f(locP.uOpacityScale, recordingActive ? (isMobile ? 1.12 : 0.96) : (isMobile ? 0.88 : 0.78));
         gl.uniform3fv(locP.uTreeInner, curTheme.treeInner);
         gl.uniform3fv(locP.uTreeOuter, curTheme.treeOuter);
         gl.uniform3fv(locP.uOrnCol, curTheme.ornCol);
@@ -5612,7 +5626,7 @@
         gl.vertexAttribPointer(locFxPt.aSize, 1, gl.FLOAT, false, 20, 12);
         gl.vertexAttribPointer(locFxPt.aWeight, 1, gl.FLOAT, false, 20, 16);
         gl.uniform3f(locFxPt.uColor, 0.86, 0.92, 1.0);
-        gl.uniform1f(locFxPt.uGain, 0.50);
+        gl.uniform1f(locFxPt.uGain, recordingActive ? 0.68 : 0.50);
         gl.drawArrays(gl.POINTS, 0, SNOW_COUNT);
 
         for (let i = activeBursts.length - 1; i >= 0; i--) {
@@ -5696,7 +5710,9 @@
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, fboScene.tex);
           gl.uniform1i(locBright.uTex, 0);
-          gl.uniform2f(locBright.uThresh, isMobile ? 0.58 : 0.45, isMobile ? 1.18 : 1.05);
+          gl.uniform2f(locBright.uThresh,
+            recordingActive ? (isMobile ? 0.40 : 0.36) : (isMobile ? 0.58 : 0.45),
+            recordingActive ? (isMobile ? 0.98 : 0.92) : (isMobile ? 1.18 : 1.05));
           gl.drawArrays(gl.TRIANGLES, 0, 6);
           gl.disableVertexAttribArray(locBright.aPos);
 
@@ -5732,9 +5748,9 @@
           gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
           gl.uniform1i(locComp.uBloom, 1);
           gl.uniform2f(locComp.uTexel, 1.0 / Math.max(fboScene.w, 1), 1.0 / Math.max(fboScene.h, 1));
-          gl.uniform1f(locComp.uSharp, isMobile ? 0.24 : 0.14);
-          gl.uniform1f(locComp.uExposure, isMobile ? 1.10 : 1.18);
-          gl.uniform1f(locComp.uBloomGain, isMobile ? 0.32 : 0.48);
+          gl.uniform1f(locComp.uSharp, recordingActive ? 0.0 : (isMobile ? 0.24 : 0.14));
+          gl.uniform1f(locComp.uExposure, recordingActive ? (isMobile ? 1.26 : 1.28) : (isMobile ? 1.10 : 1.18));
+          gl.uniform1f(locComp.uBloomGain, recordingActive ? (isMobile ? 0.50 : 0.58) : (isMobile ? 0.32 : 0.48));
           gl.drawArrays(gl.TRIANGLES, 0, 6);
           gl.disableVertexAttribArray(locComp.aPos);
         }
@@ -5779,6 +5795,7 @@
       window.__XMAS_BRIDGE__ = {
         canvas,
         hasWebGL: true,
+        isMobile,
         getState: () => ({
           targetMorph,
           currentMorph,
@@ -5794,6 +5811,16 @@
         setMorph: (v) => setTargetMorph(v),
         setShareBlessing: (v) => { shareBlessingInUrl = !!v; savePrefsLocal(); },
         buildShareUrl: (baseUrl) => buildFullShareUrl(baseUrl),
+        setRecordingMode: (active) => {
+          const next = !!active;
+          if (recordingActive !== next) {
+            recordingActive = next;
+            lowFpsStreak = 0;
+            fpsFrames = 0;
+            fpsWindowStart = performance.now();
+            resizeCanvas(false);
+          }
+        },
         startMusicForRec: () => { if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
         getAudioStream: () => (audioStreamDest ? audioStreamDest.stream : null),
         triggerMeteors: (n) => triggerMeteorShower(n),
@@ -6641,14 +6668,20 @@
       const recordedVideoEl = document.getElementById('recorded-video-el');
       const videoFormatBadge = document.getElementById('video-format-badge');
 
+      let recSessionToken = 0;
+
       function pickSupportedVideoMime() {
         if (typeof MediaRecorder === 'undefined') return '';
+        // 优先 H.264 High Profile / 原生高清 MP4 / VP9 高清编码档位
         const candidates = [
-          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4;codecs=avc1.640028,mp4a.40.2',
+          'video/mp4;codecs=avc1.640032,mp4a.40.2',
+          'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
           'video/mp4',
           'video/webm;codecs=vp9,opus',
-          'video/webm;codecs=vp8,opus',
           'video/webm;codecs=vp9',
+          'video/webm;codecs=h264,opus',
+          'video/webm;codecs=vp8,opus',
           'video/webm'
         ];
         for (let i = 0; i < candidates.length; i++) {
@@ -6663,15 +6696,45 @@
         recChoreoTimers = [];
       }
 
+      function restoreAfterRecording() {
+        clearRecChoreo();
+        isRecordingVideo = false;
+        if (recPill) recPill.classList.remove('active');
+        document.body.classList.remove('rec-mode');
+        if (bridge.setRecordingMode) bridge.setRecordingMode(false);
+      }
+
       function stopVideoRecording() {
         if (!isRecordingVideo) return;
+        recSessionToken++;
         clearRecChoreo();
         isRecordingVideo = false;
         if (recPill) recPill.classList.remove('active');
         document.body.classList.remove('rec-mode');
         if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-          try { mediaRecorder.stop(); } catch (_) {}
+          try {
+            mediaRecorder.stop();
+          } catch (_) {
+            if (bridge.setRecordingMode) bridge.setRecordingMode(false);
+          }
+        } else {
+          if (bridge.setRecordingMode) bridge.setRecordingMode(false);
         }
+      }
+
+      function createBestMediaRecorder(stream, mime) {
+        const bps = bridge.isMobile ? 14000000 : 16000000;
+        const optTries = [
+          { mimeType: mime, videoBitsPerSecond: bps, audioBitsPerSecond: 128000 },
+          { mimeType: mime, videoBitsPerSecond: bps },
+          { mimeType: mime }
+        ];
+        for (let i = 0; i < optTries.length; i++) {
+          try {
+            return new MediaRecorder(stream, optTries[i]);
+          } catch (_) {}
+        }
+        return new MediaRecorder(stream);
       }
 
       function startShortVideoRecording() {
@@ -6688,82 +6751,96 @@
           return;
         }
 
-        try {
-          if (bridge.startMusicForRec) bridge.startMusicForRec();
-          const vStream = bridge.canvas.captureStream(30);
-          const tracks = vStream.getVideoTracks().slice();
-          const aStream = bridge.getAudioStream ? bridge.getAudioStream() : null;
-          if (aStream) {
-            aStream.getAudioTracks().forEach((tr) => tracks.push(tr));
-          }
-          const combined = new MediaStream(tracks);
-          recordedVideoMime = mime;
-          recChunks = [];
-          mediaRecorder = new MediaRecorder(combined, {
-            mimeType: mime,
-            videoBitsPerSecond: 5500000
+        const mySession = ++recSessionToken;
+        isRecordingVideo = true;
+        document.body.classList.add('rec-mode');
+        if (recPill) recPill.classList.add('active');
+        if (recTimerEl) recTimerEl.textContent = '准备高清录制';
+
+        // 先切入高清录制渲染模式（锁定偶数 1080p 级画布、冻结降帧看门狗、开启防变暗与防吞色补偿）
+        if (bridge.setRecordingMode) bridge.setRecordingMode(true);
+        if (bridge.startMusicForRec) bridge.startMusicForRec();
+        bridge.setMorph(0);
+
+        // 等待 2 帧确保新尺寸与增亮补偿画面完整提交到 WebGL 绘图缓冲后再开录
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (!isRecordingVideo || mySession !== recSessionToken) return;
+            let vStream = null;
+            try {
+              vStream = bridge.canvas.captureStream(30);
+              const tracks = vStream.getVideoTracks().slice();
+              const aStream = bridge.getAudioStream ? bridge.getAudioStream() : null;
+              if (aStream) {
+                aStream.getAudioTracks().forEach((tr) => tracks.push(tr));
+              }
+              const combined = new MediaStream(tracks);
+              recordedVideoMime = mime;
+              recChunks = [];
+              mediaRecorder = createBestMediaRecorder(combined, mime);
+              if (mediaRecorder.mimeType) recordedVideoMime = mediaRecorder.mimeType;
+
+              mediaRecorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+              };
+
+              mediaRecorder.onerror = () => {
+                if (vStream) vStream.getTracks().forEach((t) => t.stop());
+                restoreAfterRecording();
+                bridge.showToast('短片录制中断，请重试或保存高清海报');
+              };
+
+              mediaRecorder.onstop = () => {
+                if (vStream) vStream.getTracks().forEach((t) => t.stop());
+                if (bridge.setRecordingMode) bridge.setRecordingMode(false);
+                if (!recChunks.length) {
+                  bridge.showToast('录制已取消');
+                  return;
+                }
+                const blob = new Blob(recChunks, { type: recordedVideoMime.split(';')[0] });
+                if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
+                recordedVideoUrl = URL.createObjectURL(blob);
+                if (recordedVideoEl) {
+                  recordedVideoEl.src = recordedVideoUrl;
+                  recordedVideoEl.play().catch(() => {});
+                }
+                if (videoFormatBadge) {
+                  videoFormatBadge.textContent = recordedVideoMime.includes('mp4') ? '高清 MP4' : '高清 WebM';
+                }
+                if (backdropEl) backdropEl.classList.add('open');
+                if (videoModalEl) videoModalEl.classList.add('open');
+              };
+
+              if (recTimerEl) recTimerEl.textContent = '录制中 00s / 08s';
+              mediaRecorder.start(250);
+
+              const startTs = performance.now();
+              recTimerInterval = setInterval(() => {
+                const sec = Math.min(8, Math.floor((performance.now() - startTs) / 1000));
+                if (recTimerEl) recTimerEl.textContent = '录制中 0' + sec + 's / 08s';
+              }, 250);
+
+              recChoreoTimers.push(setTimeout(() => {
+                if (!isRecordingVideo || mySession !== recSessionToken) return;
+                bridge.setMorph(1);
+                if (bridge.triggerMeteors) bridge.triggerMeteors(5);
+              }, 1700));
+
+              recChoreoTimers.push(setTimeout(() => {
+                if (!isRecordingVideo || mySession !== recSessionToken) return;
+                bridge.setMorph(0);
+              }, 5900));
+
+              recChoreoTimers.push(setTimeout(() => {
+                if (mySession === recSessionToken) stopVideoRecording();
+              }, 8500));
+            } catch (_) {
+              if (vStream) vStream.getTracks().forEach((t) => t.stop());
+              restoreAfterRecording();
+              bridge.showToast('短片录制启动失败，可尝试保存高清分享海报');
+            }
           });
-
-          mediaRecorder.ondataavailable = (ev) => {
-            if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
-          };
-
-          mediaRecorder.onstop = () => {
-            vStream.getTracks().forEach((t) => t.stop());
-            if (!recChunks.length) {
-              bridge.showToast('录制已取消');
-              return;
-            }
-            const blob = new Blob(recChunks, { type: recordedVideoMime.split(';')[0] });
-            if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
-            recordedVideoUrl = URL.createObjectURL(blob);
-            if (recordedVideoEl) {
-              recordedVideoEl.src = recordedVideoUrl;
-              recordedVideoEl.play().catch(() => {});
-            }
-            if (videoFormatBadge) {
-              videoFormatBadge.textContent = recordedVideoMime.includes('mp4') ? 'MP4 短片' : 'WebM 短片';
-            }
-            if (backdropEl) backdropEl.classList.add('open');
-            if (videoModalEl) videoModalEl.classList.add('open');
-          };
-
-          // 自动隐藏悬浮按钮进入纯净拍摄状态，并执行 8.5 秒电影级镜头编排
-          isRecordingVideo = true;
-          document.body.classList.add('rec-mode');
-          if (recPill) recPill.classList.add('active');
-          if (recTimerEl) recTimerEl.textContent = '录制中 00s / 08s';
-
-          bridge.setMorph(0);
-          mediaRecorder.start(200);
-
-          const startTs = performance.now();
-          recTimerInterval = setInterval(() => {
-            const sec = Math.min(8, Math.floor((performance.now() - startTs) / 1000));
-            if (recTimerEl) recTimerEl.textContent = '录制中 0' + sec + 's / 08s';
-          }, 250);
-
-          recChoreoTimers.push(setTimeout(() => {
-            if (!isRecordingVideo) return;
-            bridge.setMorph(1);
-            if (bridge.triggerMeteors) bridge.triggerMeteors(4);
-          }, 1700));
-
-          recChoreoTimers.push(setTimeout(() => {
-            if (!isRecordingVideo) return;
-            bridge.setMorph(0);
-          }, 5800));
-
-          recChoreoTimers.push(setTimeout(() => {
-            stopVideoRecording();
-          }, 8400));
-        } catch (_) {
-          isRecordingVideo = false;
-          clearRecChoreo();
-          if (recPill) recPill.classList.remove('active');
-          document.body.classList.remove('rec-mode');
-          bridge.showToast('短片录制启动失败，可尝试保存高清分享海报');
-        }
+        });
       }
 
       function saveRecordedVideo() {
