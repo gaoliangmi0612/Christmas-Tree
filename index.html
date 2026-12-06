@@ -283,35 +283,7 @@
       transform: translateY(8px);
     }
 
-    /* ===== 右上角手部 21 点骨骼 HUD ===== */
-    #hand-hud {
-      position: fixed;
-      top: calc(70px + var(--safe-top));
-      right: 12px;
-      z-index: 22;
-      width: 132px;
-      padding: 8px;
-      border-radius: 20px;
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-    }
-    #hand-hud.visible { display: flex; }
-    #hand-canvas {
-      width: 116px;
-      height: 86px;
-      border-radius: 12px;
-      background: rgba(5, 8, 18, 0.72);
-      display: block;
-    }
-    #hand-status {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--ink-secondary);
-      text-align: center;
-      line-height: 1.25;
-      padding: 0 2px;
-    }
+    /* ===== 隐藏前置摄像头采样视频节点（仅用于本地手势识别） ===== */
     #webcam-video {
       position: fixed;
       width: 1px;
@@ -1273,12 +1245,6 @@
     显示界面
   </button>
 
-  <!-- 右上角手部 21 点骨骼 HUD -->
-  <aside id="hand-hud" class="glass-surface" aria-live="polite">
-    <canvas id="hand-canvas" width="232" height="172"></canvas>
-    <div id="hand-status">准备识别手势</div>
-  </aside>
-
   <!-- 轻提示 -->
   <div id="toast" class="glass-surface" role="status" aria-live="polite"></div>
 
@@ -1547,10 +1513,11 @@
       <div class="video-preview-box">
         <video id="recorded-video-el" controls playsinline webkit-playsinline loop autoplay></video>
       </div>
-      <p class="share-hint">完整记录聚树、绽放旋转星河与流星瞬间，可直接保存到相册发抖音或朋友圈</p>
-      <div class="modal-actions">
+      <p class="share-hint">完整记录聚树、绽放旋转星河与流星瞬间，可直接下载到本地或一键转发</p>
+      <div id="video-actions" class="modal-actions">
         <button id="btn-vid-close" class="apple-btn btn-secondary" data-scale="std" type="button">关闭</button>
-        <button id="btn-vid-save" class="apple-btn btn-primary" data-scale="std" type="button">保存短片</button>
+        <button id="btn-vid-share" class="apple-btn btn-secondary" data-scale="std" type="button" hidden>分享</button>
+        <button id="btn-vid-save" class="apple-btn btn-primary" data-scale="std" type="button">下载本地</button>
       </div>
     </div>
   </section>
@@ -3044,50 +3011,61 @@
         });
       })();
 
+      function dataUrlToBlobSync(dataUrl) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+      }
+
       function savePolaroidPng() {
         if (!memoryItems.length) return;
-        const btn = document.getElementById('btn-pol-save');
-        setButtonLoading(btn, true, '正在保存');
-        setTimeout(() => {
-          try {
-            const item = memoryItems[activePolaroidIdx];
-            const out = document.createElement('canvas');
-            out.width = 720;
-            out.height = 880;
-            const ctx = out.getContext('2d');
-            ctx.fillStyle = '#f6f4ef';
-            ctx.fillRect(0, 0, out.width, out.height);
+        try {
+          const item = memoryItems[activePolaroidIdx];
+          const out = document.createElement('canvas');
+          out.width = 720;
+          out.height = 880;
+          const ctx = out.getContext('2d');
+          ctx.fillStyle = '#f6f4ef';
+          ctx.fillRect(0, 0, out.width, out.height);
 
-            const pad = 42, size = 636;
-            const src = item.rawEl || item.sourceEl;
-            const sw = src.videoWidth || src.naturalWidth || src.width || 512;
-            const sh = src.videoHeight || src.naturalHeight || src.height || 512;
-            const minSide = Math.min(sw, sh);
-            ctx.drawImage(src, (sw - minSide) / 2, (sh - minSide) / 2, minSide, minSide, pad, pad, size, size);
+          const pad = 42, size = 636;
+          const src = item.rawEl || item.sourceEl;
+          const sw = src.videoWidth || src.naturalWidth || src.width || 512;
+          const sh = src.videoHeight || src.naturalHeight || src.height || 512;
+          const minSide = Math.min(sw, sh);
+          ctx.drawImage(src, (sw - minSide) / 2, (sh - minSide) / 2, minSide, minSide, pad, pad, size, size);
 
-            ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(pad, pad, size, size);
+          ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(pad, pad, size, size);
 
-            ctx.fillStyle = '#1d1d1f';
-            ctx.font = '500 32px "Songti SC", Georgia, serif';
-            ctx.fillText(item.title, pad, 764);
+          ctx.fillStyle = '#1d1d1f';
+          ctx.font = '500 32px "Songti SC", Georgia, serif';
+          ctx.fillText(item.title, pad, 764);
 
-            ctx.fillStyle = 'rgba(29,29,31,0.48)';
-            ctx.font = '400 20px -apple-system, sans-serif';
-            ctx.fillText('Merry Christmas · 2026', pad, 810);
+          ctx.fillStyle = 'rgba(29,29,31,0.48)';
+          ctx.font = '400 20px -apple-system, sans-serif';
+          ctx.fillText('Merry Christmas · 2026', pad, 810);
 
-            const link = document.createElement('a');
-            link.download = 'polaroid-' + item.title + '.png';
-            link.href = out.toDataURL('image/png');
-            link.click();
-            showToast('拍立得已生成并开始下载');
-          } catch (_) {
-            showToast('保存失败，可直接截图保留');
-          } finally {
-            setButtonLoading(btn, false);
-          }
-        }, 220);
+          const safeName = (item.title || 'memory').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'memory';
+          const blob = dataUrlToBlobSync(out.toDataURL('image/png'));
+          const dlUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.download = 'polaroid-' + safeName + '.png';
+          link.href = dlUrl;
+          link.rel = 'noopener';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 30000);
+          showToast('拍立得已开始下载到本地');
+        } catch (_) {
+          showToast('保存失败，可直接截图保留');
+        }
       }
 
       /* =========================================================================
@@ -3384,7 +3362,11 @@
             slot = memoryItems.shift();
             if (slot.id) idbDeleteMedia(slot.id);
             if (slot.objectUrl) URL.revokeObjectURL(slot.objectUrl);
-            if (slot.rawEl && slot.rawEl.tagName === 'VIDEO') slot.rawEl.pause();
+            if (slot.rawEl && slot.rawEl.tagName === 'VIDEO') {
+              slot.rawEl.pause();
+              slot.rawEl.removeAttribute('src');
+              slot.rawEl.load();
+            }
             slot.id = itemId;
             slot.sourceEl = potCanvas;
             slot.rawEl = rawEl;
@@ -3679,47 +3661,17 @@
       let pinchLocked = false;
       let peaceCooldown = 0;
 
-      const handHud = document.getElementById('hand-hud');
-      const handCanvas = document.getElementById('hand-canvas');
-      const handCtx = handCanvas.getContext('2d');
-      const handStatus = document.getElementById('hand-status');
       const webcamVideo = document.getElementById('webcam-video');
-
-      const HAND_LINKS = [
-        [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
-        [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
-        [13,17],[17,18],[18,19],[19,20],[0,17]
-      ];
-
-      function drawHandSkeleton(lm) {
-        const w = handCanvas.width, h = handCanvas.height;
-        handCtx.clearRect(0, 0, w, h);
-        if (!lm) return;
-        handCtx.strokeStyle = 'rgba(130, 196, 255, 0.9)';
-        handCtx.lineWidth = 2;
-        handCtx.beginPath();
-        for (let i = 0; i < HAND_LINKS.length; i++) {
-          const p1 = lm[HAND_LINKS[i][0]], p2 = lm[HAND_LINKS[i][1]];
-          handCtx.moveTo((1 - p1.x) * w, p1.y * h);
-          handCtx.lineTo((1 - p2.x) * w, p2.y * h);
-        }
-        handCtx.stroke();
-        handCtx.fillStyle = '#ffffff';
-        for (let i = 0; i < lm.length; i++) {
-          handCtx.beginPath();
-          handCtx.arc((1 - lm[i].x) * w, lm[i].y * h, 2.8, 0, Math.PI * 2);
-          handCtx.fill();
-        }
-      }
 
       function stopGesture() {
         gestureActive = false;
-        handHud.classList.remove('visible');
         lastHandX = null;
+        pinchLocked = false;
         if (camStream) {
           camStream.getTracks().forEach((t) => t.stop());
           camStream = null;
         }
+        if (webcamVideo) webcamVideo.srcObject = null;
         const btn = document.getElementById('btn-gesture');
         const txt = btn.querySelector('.btn-text');
         if (txt) txt.textContent = '手势';
@@ -3849,8 +3801,6 @@
           if (txt) txt.textContent = '关闭';
           btn.classList.remove('btn-secondary');
           btn.classList.add('btn-primary-accent');
-          handHud.classList.add('visible');
-          handStatus.textContent = '仅本机识别 · 请伸出手掌';
           showToast('手势已就绪（画面仅在本机识别）：张掌绽放 · 握拳聚树 · 捏合抽卡');
         } catch (_) {
           setButtonLoading(btn, false);
@@ -3881,7 +3831,6 @@
         lastHandX = palmX;
 
         if (isPinch) {
-          handStatus.textContent = '捏合 · 抽取照片';
           if (!pinchLocked) {
             pinchLocked = true;
             if (memoryItems.length > 0) {
@@ -3905,19 +3854,14 @@
         }
 
         if (isPeace) {
-          handStatus.textContent = '比耶 · 许愿流星雨';
           if (now - peaceCooldown > 2200) {
             peaceCooldown = now;
             triggerMeteorShower(8);
           }
         } else if (isOpen) {
-          handStatus.textContent = '张掌 · 绽放3D星芒';
           if (targetMorph !== 1) setTargetMorph(1);
         } else if (isFist) {
-          handStatus.textContent = '握拳 · 凝聚圣诞树';
           if (targetMorph !== 0) setTargetMorph(0);
-        } else {
-          handStatus.textContent = '移掌 · 旋转星空';
         }
       }
 
@@ -3978,7 +3922,7 @@
           setShareBlessing: (v) => { shareBlessingInUrl = !!v; savePrefsLocal(); },
           buildShareUrl: (baseUrl) => buildFullShareUrl(baseUrl),
           setRecordingMode: (active) => { recordingActive = !!active; if (gl) resizeCanvas(false); },
-          startMusicForRec: () => { if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
+          startMusicForRec: () => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
           getAudioStream: () => (audioStreamDest ? audioStreamDest.stream : null),
           triggerMeteors: (n) => triggerMeteorShower(n),
           bindAppleButton,
@@ -5239,6 +5183,7 @@
       });
 
       function handleTapAt(clientX, clientY) {
+        if (recordingActive) return;
         dismissFirstHint();
         const rect = canvas.getBoundingClientRect();
         const x = clientX - rect.left;
@@ -5324,6 +5269,13 @@
           fpsWindowStart = prevTime;
           fpsFrames = 0;
           if (musicPlaying && !userManuallyPaused) {
+            if (audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume().then(() => {
+                if (!pageHidden && musicPlaying && !userManuallyPaused && audioMode === 'synth') {
+                  launchSynthScheduler();
+                }
+              }).catch(() => {});
+            }
             if (audioMode === 'custom' && customAudioEl) customAudioEl.play().catch(() => {});
             else if (audioCtx && audioCtx.state === 'running') launchSynthScheduler();
           }
@@ -5758,17 +5710,18 @@
         gl.depthMask(true);
 
         /* --- 15FPS 端侧手势识别 --- */
-        if (gestureActive && handLandmarker && webcamVideo.readyState >= 2 && now - lastDetectTime > 66) {
+        if (!recordingActive && gestureActive && handLandmarker && webcamVideo.readyState >= 2 && now - lastDetectTime > 66) {
           lastDetectTime = now;
           try {
             const res = handLandmarker.detectForVideo(webcamVideo, now);
             if (res.landmarks && res.landmarks.length > 0) {
-              drawHandSkeleton(res.landmarks[0]);
               evaluateHandGesture(res.landmarks[0], now);
             } else {
-              drawHandSkeleton(null);
               lastHandX = null;
-              handStatus.textContent = '未检测到手掌';
+              if (pinchLocked) {
+                pinchLocked = false;
+                if (polaroidOpen && openedByPinch) closePolaroid(false);
+              }
             }
           } catch (_) {}
         }
@@ -5821,7 +5774,7 @@
             resizeCanvas(false);
           }
         },
-        startMusicForRec: () => { if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
+        startMusicForRec: () => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); if (!musicPlaying) { userManuallyPaused = false; startMusicSync(); } },
         getAudioStream: () => (audioStreamDest ? audioStreamDest.stream : null),
         triggerMeteors: (n) => triggerMeteorShower(n),
         bindAppleButton,
@@ -6290,14 +6243,6 @@
         shareSheet.classList.add('open');
       }
 
-      if (backdropEl) {
-        backdropEl.addEventListener('click', () => {
-          if (shareSheet.classList.contains('open') || shareModal.classList.contains('open')) {
-            closeShareUI();
-          }
-        });
-      }
-
       /* =======================================================================
          C. 丝滑自动切换视角截帧 + 1080x1560 高清极光海报与底部可扫二维码合成
          ======================================================================= */
@@ -6570,59 +6515,32 @@
 
       function saveSharePoster() {
         if (!currentPosterDataUrl) return;
-        const btn = document.getElementById('btn-share-save');
-        bridge.setButtonLoading(btn, true, '正在保存');
-
-        setTimeout(() => {
-          try {
-            const filename = currentShareMode === 'album'
-              ? 'christmas-starburst-album-2026.png'
-              : 'christmas-aurora-tree-2026.png';
-
-            // 优先尝试调用手机原生系统分享面板（支持直接发微信/保存相册），不支持则平滑降级为 PNG 下载
-            const canNativeFileShare =
-              typeof navigator.share === 'function' &&
-              typeof navigator.canShare === 'function' &&
-              typeof File === 'function';
-
-            if (canNativeFileShare) {
-              const parts = currentPosterDataUrl.split(',');
-              const bin = atob(parts[1]);
-              const arr = new Uint8Array(bin.length);
-              for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-              const file = new File([arr], filename, { type: 'image/png' });
-              if (navigator.canShare({ files: [file] })) {
-                navigator.share({
-                  title: bridge.getState().greetingTitle,
-                  text: '扫码打开 3D 极光圣诞树：' + currentShareUrl,
-                  files: [file]
-                }).then(() => {
-                  bridge.setButtonLoading(btn, false);
-                }).catch((err) => {
-                  bridge.setButtonLoading(btn, false);
-                  if (err && err.name === 'AbortError') return;
-                  triggerPosterDownload(filename);
-                });
-                return;
-              }
-            }
-            triggerPosterDownload(filename);
-            bridge.setButtonLoading(btn, false);
-          } catch (_) {
-            bridge.setButtonLoading(btn, false);
-            bridge.showToast('可长按上方海报直接保存到相册');
-          }
-        }, 160);
+        try {
+          const filename = currentShareMode === 'album'
+            ? 'christmas-starburst-album-2026.png'
+            : 'christmas-aurora-tree-2026.png';
+          triggerPosterDownload(filename);
+        } catch (_) {
+          bridge.showToast('可长按上方海报直接保存到相册');
+        }
       }
 
       function triggerPosterDownload(filename) {
+        const parts = currentPosterDataUrl.split(',');
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const blob = new Blob([arr], { type: 'image/png' });
+        const dlUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.download = filename;
-        link.href = currentPosterDataUrl;
+        link.href = dlUrl;
+        link.rel = 'noopener';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        bridge.showToast('分享海报已开始保存');
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 30000);
+        bridge.showToast('高清海报已开始下载到本地');
       }
 
       function copyShareLink() {
@@ -6659,6 +6577,7 @@
       let recChunks = [];
       let recTimerInterval = null;
       let recChoreoTimers = [];
+      let recordedVideoBlob = null;
       let recordedVideoUrl = '';
       let recordedVideoMime = 'video/webm';
       let isRecordingVideo = false;
@@ -6667,23 +6586,36 @@
       const videoModalEl = document.getElementById('video-modal');
       const recordedVideoEl = document.getElementById('recorded-video-el');
       const videoFormatBadge = document.getElementById('video-format-badge');
+      const videoActionsEl = document.getElementById('video-actions');
+      const btnVidShareEl = document.getElementById('btn-vid-share');
 
       let recSessionToken = 0;
 
-      function pickSupportedVideoMime() {
+      function pickSupportedVideoMime(hasAudio) {
         if (typeof MediaRecorder === 'undefined') return '';
-        // 优先 H.264 High Profile / 原生高清 MP4 / VP9 高清编码档位
-        const candidates = [
-          'video/mp4;codecs=avc1.640028,mp4a.40.2',
-          'video/mp4;codecs=avc1.640032,mp4a.40.2',
-          'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
-          'video/mp4',
-          'video/webm;codecs=vp9,opus',
-          'video/webm;codecs=vp9',
-          'video/webm;codecs=h264,opus',
-          'video/webm;codecs=vp8,opus',
-          'video/webm'
-        ];
+        // 优先 H.264 High Profile / 原生高清 MP4 / VP9 高清编码档位（按是否有音轨精准匹配）
+        const candidates = hasAudio
+          ? [
+              'video/mp4;codecs=avc1.640028,mp4a.40.2',
+              'video/mp4;codecs=avc1.640032,mp4a.40.2',
+              'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+              'video/mp4',
+              'video/webm;codecs=vp9,opus',
+              'video/webm;codecs=h264,opus',
+              'video/webm;codecs=vp8,opus',
+              'video/webm;codecs=vp9',
+              'video/webm'
+            ]
+          : [
+              'video/mp4;codecs=avc1.640028',
+              'video/mp4;codecs=avc1.640032',
+              'video/mp4;codecs=avc1.4D4028',
+              'video/mp4',
+              'video/webm;codecs=vp9',
+              'video/webm;codecs=h264',
+              'video/webm;codecs=vp8',
+              'video/webm'
+            ];
         for (let i = 0; i < candidates.length; i++) {
           if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
         }
@@ -6722,19 +6654,56 @@
         }
       }
 
-      function createBestMediaRecorder(stream, mime) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && isRecordingVideo) {
+          stopVideoRecording();
+        }
+      });
+
+      function createBestMediaRecorder(stream, mime, hasAudio) {
         const bps = bridge.isMobile ? 14000000 : 16000000;
-        const optTries = [
-          { mimeType: mime, videoBitsPerSecond: bps, audioBitsPerSecond: 128000 },
-          { mimeType: mime, videoBitsPerSecond: bps },
-          { mimeType: mime }
-        ];
+        const optTries = hasAudio
+          ? [
+              { mimeType: mime, videoBitsPerSecond: bps, audioBitsPerSecond: 128000 },
+              { mimeType: mime, videoBitsPerSecond: bps },
+              { mimeType: mime }
+            ]
+          : [
+              { mimeType: mime, videoBitsPerSecond: bps },
+              { mimeType: mime }
+            ];
         for (let i = 0; i < optTries.length; i++) {
           try {
             return new MediaRecorder(stream, optTries[i]);
           } catch (_) {}
         }
         return new MediaRecorder(stream);
+      }
+
+      function getRecordedVideoFilename() {
+        const ext = recordedVideoMime.includes('mp4') ? 'mp4' : 'webm';
+        return 'aurora-christmas-tree-2026.' + ext;
+      }
+
+      function updateVideoModalActions(blob, filename) {
+        let canShareFile = false;
+        try {
+          if (
+            blob &&
+            typeof navigator.share === 'function' &&
+            typeof navigator.canShare === 'function' &&
+            typeof File === 'function'
+          ) {
+            const probe = new File([blob], filename, { type: blob.type || 'video/mp4' });
+            canShareFile = !!navigator.canShare({ files: [probe] });
+          }
+        } catch (_) {
+          canShareFile = false;
+        }
+        if (btnVidShareEl) btnVidShareEl.hidden = !canShareFile;
+        if (videoActionsEl) {
+          videoActionsEl.className = canShareFile ? 'share-actions' : 'modal-actions';
+        }
       }
 
       function startShortVideoRecording() {
@@ -6745,8 +6714,7 @@
           return;
         }
         const canCap = bridge.canvas && typeof bridge.canvas.captureStream === 'function' && typeof MediaRecorder !== 'undefined';
-        const mime = canCap ? pickSupportedVideoMime() : '';
-        if (!canCap || !mime) {
+        if (!canCap || (!pickSupportedVideoMime(true) && !pickSupportedVideoMime(false))) {
           bridge.showToast('当前内置浏览器暂不支持录屏导出，建议在 Chrome / Safari 打开或保存高清海报');
           return;
         }
@@ -6762,130 +6730,161 @@
         if (bridge.startMusicForRec) bridge.startMusicForRec();
         bridge.setMorph(0);
 
-        // 等待 2 帧确保新尺寸与增亮补偿画面完整提交到 WebGL 绘图缓冲后再开录
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            if (!isRecordingVideo || mySession !== recSessionToken) return;
-            let vStream = null;
-            try {
-              vStream = bridge.canvas.captureStream(30);
-              const tracks = vStream.getVideoTracks().slice();
-              const aStream = bridge.getAudioStream ? bridge.getAudioStream() : null;
-              if (aStream) {
-                aStream.getAudioTracks().forEach((tr) => tracks.push(tr));
-              }
-              const combined = new MediaStream(tracks);
-              recordedVideoMime = mime;
-              recChunks = [];
-              mediaRecorder = createBestMediaRecorder(combined, mime);
-              if (mediaRecorder.mimeType) recordedVideoMime = mediaRecorder.mimeType;
+        const prepStart = performance.now();
+        let settledFrames = 0;
 
-              mediaRecorder.ondataavailable = (ev) => {
-                if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
-              };
+        function launchRecorderWhenTreeReady() {
+          if (!isRecordingVideo || mySession !== recSessionToken) return;
+          const curMorph = bridge.getState().currentMorph;
+          const treeReady = curMorph <= 0.08 || (performance.now() - prepStart) > 1150;
+          if (!treeReady || settledFrames < 2) {
+            if (treeReady) settledFrames++;
+            requestAnimationFrame(launchRecorderWhenTreeReady);
+            return;
+          }
 
-              mediaRecorder.onerror = () => {
-                if (vStream) vStream.getTracks().forEach((t) => t.stop());
-                restoreAfterRecording();
-                bridge.showToast('短片录制中断，请重试或保存高清海报');
-              };
+          let vStream = null;
+          try {
+            vStream = bridge.canvas.captureStream(30);
+            const tracks = vStream.getVideoTracks().slice();
+            const aStream = bridge.getAudioStream ? bridge.getAudioStream() : null;
+            const audioTracks = aStream ? aStream.getAudioTracks() : [];
+            const hasAudio = audioTracks.length > 0;
+            for (let i = 0; i < audioTracks.length; i++) tracks.push(audioTracks[i]);
 
-              mediaRecorder.onstop = () => {
-                if (vStream) vStream.getTracks().forEach((t) => t.stop());
-                if (bridge.setRecordingMode) bridge.setRecordingMode(false);
-                if (!recChunks.length) {
-                  bridge.showToast('录制已取消');
-                  return;
-                }
-                const blob = new Blob(recChunks, { type: recordedVideoMime.split(';')[0] });
-                if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
-                recordedVideoUrl = URL.createObjectURL(blob);
-                if (recordedVideoEl) {
-                  recordedVideoEl.src = recordedVideoUrl;
-                  recordedVideoEl.play().catch(() => {});
-                }
-                if (videoFormatBadge) {
-                  videoFormatBadge.textContent = recordedVideoMime.includes('mp4') ? '高清 MP4' : '高清 WebM';
-                }
-                if (backdropEl) backdropEl.classList.add('open');
-                if (videoModalEl) videoModalEl.classList.add('open');
-              };
+            const mime = pickSupportedVideoMime(hasAudio) || pickSupportedVideoMime(false);
+            if (!mime) throw new Error('NO_MIME');
 
-              if (recTimerEl) recTimerEl.textContent = '录制中 00s / 08s';
-              mediaRecorder.start(250);
+            const combined = new MediaStream(tracks);
+            recordedVideoMime = mime;
+            recChunks = [];
+            mediaRecorder = createBestMediaRecorder(combined, mime, hasAudio);
+            if (mediaRecorder.mimeType) recordedVideoMime = mediaRecorder.mimeType;
 
-              const startTs = performance.now();
-              recTimerInterval = setInterval(() => {
-                const sec = Math.min(8, Math.floor((performance.now() - startTs) / 1000));
-                if (recTimerEl) recTimerEl.textContent = '录制中 0' + sec + 's / 08s';
-              }, 250);
+            mediaRecorder.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+            };
 
-              recChoreoTimers.push(setTimeout(() => {
-                if (!isRecordingVideo || mySession !== recSessionToken) return;
-                bridge.setMorph(1);
-                if (bridge.triggerMeteors) bridge.triggerMeteors(5);
-              }, 1700));
-
-              recChoreoTimers.push(setTimeout(() => {
-                if (!isRecordingVideo || mySession !== recSessionToken) return;
-                bridge.setMorph(0);
-              }, 5900));
-
-              recChoreoTimers.push(setTimeout(() => {
-                if (mySession === recSessionToken) stopVideoRecording();
-              }, 8500));
-            } catch (_) {
+            mediaRecorder.onerror = () => {
               if (vStream) vStream.getTracks().forEach((t) => t.stop());
               restoreAfterRecording();
-              bridge.showToast('短片录制启动失败，可尝试保存高清分享海报');
-            }
-          });
-        });
-      }
+              bridge.showToast('短片录制中断，请重试或保存高清海报');
+            };
 
-      function saveRecordedVideo() {
-        if (!recordedVideoUrl || !recChunks.length) return;
-        const btn = document.getElementById('btn-vid-save');
-        const ext = recordedVideoMime.includes('mp4') ? 'mp4' : 'webm';
-        const filename = 'aurora-christmas-tree-2026.' + ext;
-        bridge.setButtonLoading(btn, true, '正在导出');
-        setTimeout(() => {
-          try {
-            const blob = new Blob(recChunks, { type: recordedVideoMime.split(';')[0] });
-            const canNativeFileShare =
-              typeof navigator.share === 'function' &&
-              typeof navigator.canShare === 'function' &&
-              typeof File === 'function';
-            if (canNativeFileShare) {
-              const f = new File([blob], filename, { type: blob.type });
-              if (navigator.canShare({ files: [f] })) {
-                navigator.share({ title: bridge.getState().greetingTitle, files: [f] })
-                  .then(() => bridge.setButtonLoading(btn, false))
-                  .catch((err) => {
-                    bridge.setButtonLoading(btn, false);
-                    if (err && err.name === 'AbortError') return;
-                    triggerVideoDownload(filename);
-                  });
+            mediaRecorder.onstop = () => {
+              if (vStream) vStream.getTracks().forEach((t) => t.stop());
+              if (bridge.setRecordingMode) bridge.setRecordingMode(false);
+              if (!recChunks.length) {
+                bridge.showToast('录制已取消');
                 return;
               }
-            }
-            triggerVideoDownload(filename);
-            bridge.setButtonLoading(btn, false);
+              const cleanMime = recordedVideoMime.split(';')[0] || 'video/mp4';
+              recordedVideoBlob = new Blob(recChunks, { type: cleanMime });
+              if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
+              recordedVideoUrl = URL.createObjectURL(recordedVideoBlob);
+              if (recordedVideoEl) {
+                recordedVideoEl.muted = false;
+                recordedVideoEl.src = recordedVideoUrl;
+                recordedVideoEl.currentTime = 0;
+                const playP = recordedVideoEl.play();
+                if (playP && playP.catch) {
+                  playP.catch(() => {
+                    recordedVideoEl.muted = true;
+                    recordedVideoEl.play().catch(() => {});
+                  });
+                }
+              }
+              if (videoFormatBadge) {
+                videoFormatBadge.textContent = recordedVideoMime.includes('mp4') ? '高清 MP4' : '高清 WebM';
+              }
+              updateVideoModalActions(recordedVideoBlob, getRecordedVideoFilename());
+              if (backdropEl) backdropEl.classList.add('open');
+              if (videoModalEl) videoModalEl.classList.add('open');
+            };
+
+            if (recTimerEl) recTimerEl.textContent = '录制中 00s / 08s';
+            mediaRecorder.start(250);
+
+            const startTs = performance.now();
+            recTimerInterval = setInterval(() => {
+              const sec = Math.min(8, Math.floor((performance.now() - startTs) / 1000));
+              if (recTimerEl) recTimerEl.textContent = '录制中 0' + sec + 's / 08s';
+            }, 250);
+
+            recChoreoTimers.push(setTimeout(() => {
+              if (!isRecordingVideo || mySession !== recSessionToken) return;
+              bridge.setMorph(1);
+              if (bridge.triggerMeteors) bridge.triggerMeteors(5);
+            }, 1700));
+
+            recChoreoTimers.push(setTimeout(() => {
+              if (!isRecordingVideo || mySession !== recSessionToken) return;
+              bridge.setMorph(0);
+            }, 5900));
+
+            recChoreoTimers.push(setTimeout(() => {
+              if (mySession === recSessionToken) stopVideoRecording();
+            }, 8500));
           } catch (_) {
-            bridge.setButtonLoading(btn, false);
-            bridge.showToast('导出失败，可尝试在浏览器中重试');
+            if (vStream) vStream.getTracks().forEach((t) => t.stop());
+            restoreAfterRecording();
+            bridge.showToast('短片录制启动失败，可尝试保存高清分享海报');
           }
-        }, 120);
+        }
+
+        requestAnimationFrame(launchRecorderWhenTreeReady);
+      }
+
+      // 同步直接下载到本地（保留浏览器原生点击手势，彻底告别“只能分享不能下载”）
+      function saveRecordedVideo() {
+        if (!recordedVideoUrl || !recordedVideoBlob) return;
+        try {
+          triggerVideoDownload(getRecordedVideoFilename());
+        } catch (_) {
+          bridge.showToast('下载失败，可尝试点击左侧「分享」保存');
+        }
+      }
+
+      // 独立系统分享通道（同步响应点击手势，支持直接发微信 / 存 iOS 照片相册）
+      function shareRecordedVideo() {
+        if (!recordedVideoBlob) return;
+        const filename = getRecordedVideoFilename();
+        const btn = btnVidShareEl;
+        try {
+          if (
+            typeof navigator.share === 'function' &&
+            typeof navigator.canShare === 'function' &&
+            typeof File === 'function'
+          ) {
+            const f = new File([recordedVideoBlob], filename, { type: recordedVideoBlob.type || 'video/mp4' });
+            if (navigator.canShare({ files: [f] })) {
+              if (btn) bridge.setButtonLoading(btn, true, '调起中');
+              navigator.share({ title: bridge.getState().greetingTitle, files: [f] })
+                .then(() => { if (btn) bridge.setButtonLoading(btn, false); })
+                .catch((err) => {
+                  if (btn) bridge.setButtonLoading(btn, false);
+                  if (err && err.name === 'AbortError') return;
+                  bridge.showToast('系统分享失败，请点「下载本地」保存');
+                });
+              return;
+            }
+          }
+          bridge.showToast('当前浏览器不支持直接分享，请点「下载本地」');
+        } catch (_) {
+          if (btn) bridge.setButtonLoading(btn, false);
+          bridge.showToast('系统分享不可用，请点「下载本地」');
+        }
       }
 
       function triggerVideoDownload(filename) {
         const a = document.createElement('a');
         a.download = filename;
         a.href = recordedVideoUrl;
+        a.rel = 'noopener';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        bridge.showToast('星河短片已开始保存');
+        bridge.showToast('高清短片已开始下载到本地');
       }
 
       /* 绑定全部苹果物理交互按钮 */
@@ -6900,6 +6899,7 @@
       bridge.bindAppleButton(document.getElementById('act-share-video'), startShortVideoRecording);
       bridge.bindAppleButton(document.getElementById('btn-rec-stop'), stopVideoRecording);
       bridge.bindAppleButton(document.getElementById('btn-vid-close'), () => bridge.closeAllModals());
+      bridge.bindAppleButton(btnVidShareEl, shareRecordedVideo);
       bridge.bindAppleButton(document.getElementById('btn-vid-save'), saveRecordedVideo);
       bridge.bindAppleButton(document.getElementById('act-share-cancel'), closeShareUI);
       bridge.bindAppleButton(document.getElementById('btn-share-close'), closeShareUI);
